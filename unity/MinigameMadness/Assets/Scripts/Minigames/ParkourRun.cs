@@ -19,6 +19,8 @@ public class ParkourRun : Minigame
     const float Gravity = 45f, JumpV = 9.5f, DoubleJumpV = 7f; // enkele sprong ~1.0 hoog, dubbel ~1.5
     const float StartSpeed = 6.5f, EndSpeed = 12f;
     const float Size = 0.6f;                   // breedte/hoogte van een renner
+    const float KnockBack = 4f;                // na een botsing/gat zoveel terug (vanaf het obstakel)
+    const float RunUp = 3f;                    // minimale vrije aanloop vóór het volgende obstakel
 
     enum Kind { Block, Wall, Pit }
 
@@ -120,7 +122,7 @@ public class ParkourRun : Minigame
         foreach (var r in runners.Values)
         {
             bool stunned = Time.time < r.stunUntil;
-            r.speed = stunned || r.falling ? 0f : Mathf.MoveTowards(r.speed, targetSpeed, 8f * dt);
+            r.speed = stunned || r.falling ? 0f : Mathf.MoveTowards(r.speed, targetSpeed, 12f * dt);
             r.dist += r.speed * dt;
 
             // Wat staat er onder/voor je? Op een blok kun je staan, tegen de zijkant bots je.
@@ -139,7 +141,7 @@ public class ParkourRun : Minigame
 
             if (wall != null && !r.falling)
             {
-                r.dist = wall.x - Size / 2 - 0.4f; // terugkaatsen
+                r.dist = SafeSpot(wall.x - KnockBack); // een flink stuk terug, met aanloop
                 r.vy = Mathf.Min(r.vy, 0);
                 Hit(r, "BONK!", 0.45f);
             }
@@ -162,7 +164,7 @@ public class ParkourRun : Minigame
             if (r.falling && r.y < -1.6f)
             {
                 var hole = ObstacleUnder(r.dist, Kind.Pit, 1f);
-                r.dist = (hole != null ? hole.x : r.dist) - 1.5f;
+                r.dist = SafeSpot((hole != null ? hole.x : r.dist) - KnockBack);
                 r.y = 0; r.vy = 0; r.jumps = 0;
                 r.falling = false;
                 Hit(r, "GAT!", 0.7f);
@@ -171,6 +173,26 @@ public class ParkourRun : Minigame
             Draw(r);
             r.distText.text = Mathf.FloorToInt(r.dist) + " m";
         }
+    }
+
+    // Zoek een veilige plek om terug te zetten, op of vóór 'wanted'.
+    // Veilig = je staat niet op/in een obstakel, en vóór je is minstens RunUp vrije ruimte,
+    // zodat je weer vaart kunt maken en kunt springen (niet vlak voor een muur).
+    float SafeSpot(float wanted)
+    {
+        float d = wanted;
+        for (int tries = 0; tries < 20; tries++)
+        {
+            Obstacle blocker = null;
+            foreach (var o in course)
+            {
+                bool inTheWay = o.x < d + RunUp && o.x + o.w > d - Size / 2 - 0.3f;
+                if (inTheWay) { blocker = o; break; }
+            }
+            if (blocker == null) break;
+            d = blocker.x - RunUp; // vóór dit obstakel, met aanloop
+        }
+        return Mathf.Max(d, 0f);
     }
 
     Obstacle ObstacleUnder(float dist, Kind kind, float margin = 0f)

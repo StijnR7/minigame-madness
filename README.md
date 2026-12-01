@@ -259,6 +259,11 @@ Nog zonder echte art: speelvelden (racebaan, platforms, parkour-blokken, munten,
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
 
+### 2026-12-01 — Parkour Run: terugzetten met aanloop
+- **Waarom:** na een BONK of een gat werd je vlak voor het obstakel teruggezet, zonder snelheid. Daardoor bleef je hangen.
+- Nu ga je **4 units terug** (`KnockBack`) en zoekt `SafeSpot()` een plek met minstens **3 units vrije aanloop** (`RunUp`) vóór het volgende obstakel. Staat die plek vlak voor een muur, op een blok of in een gat, dan schuift hij verder terug tot vóór dat obstakel.
+- Na een klap kom je ook sneller weer op snelheid (versnelling 8 → 12).
+
 ### 2026-12-01 — Art van Andy in de game
 - **Waarom:** de dieren-skins en objecten (karts, bumpers, arena, finish, achtergrond) waren klaar maar zaten nog niet in Unity.
 - **SVG → PNG:** `art/tools/export-png.js` (met `@resvg/resvg-js`, geen extra programma's nodig) zet alle 140 SVG's om naar `Assets/Resources/Art/*.png`. Waarom PNG: Unity kan zonder extra package geen SVG tonen. `npm run build` in `art/` doet SVG + PNG in één keer.
