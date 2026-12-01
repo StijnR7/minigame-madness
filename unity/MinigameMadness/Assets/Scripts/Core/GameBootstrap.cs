@@ -72,7 +72,11 @@ public class CameraFit : MonoBehaviour
     const float Width = 19.2f, Height = 10.8f;
     Camera cam;
 
-    void Awake() => cam = GetComponent<Camera>();
+    void Awake()
+    {
+        cam = GetComponent<Camera>();
+        Update(); // meteen goed, zodat posities in de eerste frame al kloppen
+    }
 
     void Update()
     {

@@ -30,14 +30,20 @@ public class QuickDraw : Minigame
     readonly Dictionary<int, Text> resultTexts = new Dictionary<int, Text>();
     readonly Dictionary<int, Text> winsTexts = new Dictionary<int, Text>();
     readonly Dictionary<int, SpriteRenderer> animals = new Dictionary<int, SpriteRenderer>();
-    Text bigText, roundText;
+    Text bigText;
+    ArcadePanel nuPanel, roundTag;
     SpriteRenderer flash;
 
     protected override void Setup()
     {
-        flash = Art.Spawn("Flash", Art.Square, Color.clear, Vector2.zero, new Vector2(30, 20), transform, -5);
-        bigText = Hud.Label(ui, "", 180, Hud.Center, new Vector2(0, 200));
-        roundText = Hud.Label(ui, "", 44, Hud.Top, new Vector2(0, -60), new Color(1, 1, 1, 0.6f));
+        // Bij NU! wordt het hele scherm groen; onderin een "grond"-strook waar de dieren op staan
+        flash = Art.Spawn("Flash", Art.Square, Color.clear, Vector2.zero, new Vector2(30, 20), transform, -20);
+        Art.Spawn("Grond rand", Art.Square, Hud.Ink, new Vector2(0, -2.37f), new Vector2(30, 0.06f), transform, -4);
+        Art.Spawn("Grond", Art.Square, new Color32(61, 42, 107, 255), new Vector2(0, -4.9f), new Vector2(30, 5f), transform, -5);
+        bigText = Hud.Label(ui, "", 190, Hud.Center, new Vector2(0, 260));
+        nuPanel = Hud.TextPanel(ui, "NU!", 230, Hud.Yellow, Hud.Ink, Hud.Center, new Vector2(0, 260), -2f, false, 60f);
+        nuPanel.gameObject.SetActive(false);
+        roundTag = Hud.TextPanel(ui, "RONDE 1 / 3", 32, Hud.Ink, Hud.Lilac, new Vector2(1, 1), new Vector2(-170, -75), -2f);
 
         for (int i = 0; i < Players.Count; i++)
         {
@@ -45,12 +51,13 @@ public class QuickDraw : Minigame
             wins[p.id] = 0;
             totalMs[p.id] = 0;
             float x = (i - (Players.Count - 1) / 2f) * 4.2f;
-            animals[p.id] = Art.SpawnPlayer(p, new Vector2(x, -0.9f), 2.6f, transform, 1);
+            animals[p.id] = Art.SpawnPlayer(p, new Vector2(x, -1.25f), 2.3f, transform, 1);
             Avatar(p, animals[p.id]);
-            float sx = x * 100f; // 1 unit = 100 UI-pixels bij 1080p
-            Hud.Label(ui, p.name, 48, Hud.Center, new Vector2(sx, -260), p.Color);
-            resultTexts[p.id] = Hud.Label(ui, "", 56, Hud.Center, new Vector2(sx, -340));
-            winsTexts[p.id] = Hud.Label(ui, "", 40, Hud.Center, new Vector2(sx, -410), Hud.Yellow);
+            NameTag(p, new Vector2(x, -2.85f), 36);
+            resultTexts[p.id] = Hud.Label(ui, "", 52, Vector2.zero, Vector2.zero);
+            resultTexts[p.id].rectTransform.position = Camera.main.WorldToScreenPoint(new Vector2(x, -3.65f));
+            winsTexts[p.id] = Hud.Label(ui, "", 1, Vector2.zero, Vector2.zero); // anker voor de win-ruitjes
+            winsTexts[p.id].rectTransform.position = Camera.main.WorldToScreenPoint(new Vector2(x, -4.4f));
         }
     }
 
@@ -60,7 +67,7 @@ public class QuickDraw : Minigame
     {
         for (int round = 1; round <= Rounds; round++)
         {
-            roundText.text = $"RONDE {round} / {Rounds}";
+            roundTag.SetText($"<color=#C9B8F0>RONDE</color> <color=#FFFFFF>{round}</color> <color=#C9B8F0>/ {Rounds}</color>");
             reaction.Clear();
             foreach (var t in resultTexts.Values) { t.text = ""; t.color = Color.white; }
             foreach (var a in animals.Values) Art.SetFace(a, Face.Normaal);
@@ -80,10 +87,10 @@ public class QuickDraw : Minigame
             // --- NU! ---
             phase = Phase.Go;
             goTime = Time.time;
-            bigText.text = "NU!";
-            bigText.color = Hud.Yellow;
-            flash.color = new Color(0.2f, 0.8f, 0.3f, 0.6f);
-            Punchable.Punch(bigText.transform, 0.6f);
+            bigText.text = "";
+            nuPanel.gameObject.SetActive(true);
+            flash.color = Hud.Green;
+            Punchable.Punch(nuPanel.transform, 0.6f);
             Juice.Play(Sound.Go);
             Juice.Shake(0.3f, 0.15f);
 
@@ -93,6 +100,7 @@ public class QuickDraw : Minigame
             // --- Ronde-uitslag ---
             phase = Phase.Done;
             flash.color = Color.clear;
+            nuPanel.gameObject.SetActive(false);
             foreach (var p in Players)
             {
                 if (!reaction.ContainsKey(p.id)) { reaction[p.id] = -1; resultTexts[p.id].text = "te laat"; }
@@ -104,7 +112,11 @@ public class QuickDraw : Minigame
                 var winner = Players.First(p => p.id == valid[0].Key);
                 wins[winner.id]++;
                 Art.SetFace(animals[winner.id], Face.Blij);
-                winsTexts[winner.id].text = new string('*', wins[winner.id]);
+                // Geel ruitje per gewonnen ronde
+                var d = Hud.Box(winsTexts[winner.id].transform, Hud.Yellow, Hud.Center, new Vector2((wins[winner.id] - 2) * 36, 0), new Vector2(26, 26));
+                d.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
+                d.gameObject.AddComponent<Outline>().effectColor = Hud.Ink;
+                Punchable.Punch(d.transform, 0.6f);
                 bigText.text = winner.name + "!";
                 bigText.color = winner.Color;
                 Punchable.Punch(resultTexts[winner.id].transform, 0.5f);

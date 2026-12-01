@@ -23,12 +23,24 @@ public class ColorChaos : Minigame
     readonly HashSet<int> answered = new HashSet<int>();
     readonly Dictionary<int, Image> animals = new Dictionary<int, Image>();
     Text word;
+    Image barFill;
     int inkColor = -1; // -1 = er staat niks (tussen rondes)
     int correctCount;
 
     protected override void Setup()
     {
-        word = Hud.Label(ui, "", 220, Hud.Center, new Vector2(0, 90));
+        // Instructie-balk, crème kaart met het woord, tijdbalk eronder en de 4 kleuren als legenda (ontwerp)
+        Hud.TextPanel(ui, "Druk op de <color=#FFCC00>KLEUR</color> van de letters!", 34, Hud.Ink, Color.white, Hud.Top, new Vector2(0, -195));
+        var card = Hud.Panel(ui, new Color32(255, 246, 224, 255), Hud.Center, new Vector2(0, 70), new Vector2(1000, 380), -2f, 16f, false);
+        word = Hud.Label(card.transform, "", 220, Hud.Center, Vector2.zero);
+        var bar = Hud.Box(card.transform, Hud.Ink, Hud.Bottom, new Vector2(0, -40), new Vector2(1016, 26));
+        barFill = Hud.Box(bar.transform, Hud.Yellow, new Vector2(0, 0.5f), new Vector2(4, 0), new Vector2(1008, 18));
+        barFill.rectTransform.pivot = new Vector2(0, 0.5f);
+        for (int c = 0; c < 4; c++)
+        {
+            var sq = Hud.Panel(ui, ButtonColor(c), Hud.Center, new Vector2(-123 + c * 82, -235), new Vector2(64, 64), 0, 6f, false);
+            sq.border.rectTransform.offsetMin = Vector2.one * -5; sq.border.rectTransform.offsetMax = Vector2.one * 5;
+        }
         for (int i = 0; i < Players.Count; i++)
         {
             var p = Players[i];
@@ -60,7 +72,11 @@ public class ColorChaos : Minigame
             correctCount = 0;
 
             float until = Time.time + 2.5f;
-            while (IsRunning && Time.time < until && answered.Count < Players.Count) yield return null;
+            while (IsRunning && Time.time < until && answered.Count < Players.Count)
+            {
+                barFill.rectTransform.sizeDelta = new Vector2(1008f * (until - Time.time) / 2.5f, 18); // tijdbalk loopt leeg
+                yield return null;
+            }
 
             inkColor = -1;
             word.text = "";

@@ -26,6 +26,12 @@ public static class Hud
     public static readonly Color Disabled = new Color32(74, 61, 102, 255);  // "bezet"/"vrij"
     public static readonly Color DisabledText = new Color32(138, 124, 168, 255);
 
+    // Donkere "lucht"-kleur per speler voor banen (Tap Race, Parkour) en een iets lichtere voor gebouwen
+    static readonly Color32[] sky = { new Color32(42, 27, 77, 255), new Color32(58, 24, 56, 255), new Color32(27, 31, 78, 255), new Color32(20, 54, 58, 255), new Color32(54, 40, 30, 255) };
+    static readonly Color32[] skyMid = { new Color32(61, 42, 107, 255), new Color32(78, 33, 72, 255), new Color32(38, 44, 102, 255), new Color32(28, 74, 74, 255), new Color32(74, 56, 38, 255) };
+    public static Color Sky(int playerId) => sky[Mathf.Clamp(playerId, 0, 4)];
+    public static Color SkyMid(int playerId) => skyMid[Mathf.Clamp(playerId, 0, 4)];
+
     public const float SkewAngle = 10f; // graden, zoals skewX(-10deg) in het ontwerp
 
     static Canvas canvas;

@@ -41,6 +41,7 @@ public class ParkourRun : Minigame
         public Transform body;
         public readonly List<Transform> views = new List<Transform>(); // zelfde volgorde als course
         public readonly List<Transform> stripes = new List<Transform>();
+        public readonly List<Transform> skyline = new List<Transform>();
         public Text distText;
     }
 
@@ -70,18 +71,26 @@ public class ParkourRun : Minigame
             float ground = laneTop - LaneHeight + 0.45f;
             var run = new Runner { player = p, groundY = ground, speed = StartSpeed };
 
-            // Lucht + grond van deze baan
-            Art.Spawn("Lucht", Art.Square, Color.Lerp(bg, p.Color, 0.08f), new Vector2(0, laneTop - LaneHeight / 2), new Vector2(20, LaneHeight - 0.06f), transform, -10);
-            Art.Spawn("Grond", Art.Square, new Color32(70, 62, 90, 255), new Vector2(0, ground - 0.22f), new Vector2(20, 0.45f), transform, -8);
+            // "Daken-sprint" (ontwerp): lucht in jouw kleur, skyline die langzamer meeschuift, dak met gekleurde rand
+            Art.Spawn("Lucht", Art.Square, Hud.Sky(p.id), new Vector2(0, laneTop - LaneHeight / 2), new Vector2(24, LaneHeight), transform, -12);
+            Art.Spawn("Scheiding", Art.Square, Hud.Ink, new Vector2(0, laneTop - LaneHeight + 0.03f), new Vector2(24, 0.06f), transform, -3);
+            for (int b = 0; b < 12; b++)
+            {
+                float bw = Random.Range(0.9f, 1.9f), bh = Random.Range(0.5f, 1.5f);
+                var building = Art.Spawn("Gebouw", Art.Square, b % 3 == 0 ? Hud.SkyMid(p.id) : Color.Lerp(Hud.Sky(p.id), Hud.SkyMid(p.id), 0.6f),
+                    new Vector2(-10.5f + b * 1.75f, ground + bh / 2), new Vector2(bw, bh), transform, -11);
+                run.skyline.Add(building.transform);
+            }
+            Art.Spawn("Dak", Art.Square, new Color32(61, 42, 107, 255), new Vector2(0, ground - 0.22f), new Vector2(24, 0.45f), transform, -8);
+            Art.Spawn("Dakrand", Art.Square, Hud.Ink, new Vector2(0, ground - 0.02f), new Vector2(24, 0.18f), transform, -8);
+            Art.Spawn("Dakrand", Art.Square, p.Color, new Vector2(0, ground - 0.03f), new Vector2(24, 0.1f), transform, -7);
             for (int s = 0; s < 8; s++) // streepjes op de grond = gevoel van snelheid
                 run.stripes.Add(Art.Spawn("Streep", Art.Square, new Color(1, 1, 1, 0.12f), Vector2.zero, new Vector2(0.6f, 0.08f), transform, -7).transform);
 
             // Obstakels (allemaal aanmaken; alleen wat in beeld is staat aan)
             foreach (var o in course)
             {
-                SpriteRenderer sr = o.kind == Kind.Pit
-                    ? Art.Spawn("Gat", Art.Square, Color.Lerp(bg, Color.black, 0.5f), Vector2.zero, new Vector2(o.w, 0.47f), transform, -6)
-                    : Art.Spawn(o.kind.ToString(), Art.Square, o.kind == Kind.Wall ? new Color32(240, 120, 60, 255) : new Color32(200, 200, 215, 255), Vector2.zero, new Vector2(o.w, o.h), transform, -5);
+                var sr = MakeObstacle(o);
                 sr.gameObject.SetActive(false);
                 run.views.Add(sr.transform);
             }
@@ -92,9 +101,8 @@ public class ParkourRun : Minigame
             Avatar(p, animal);
 
             run.distText = Hud.Label(ui, "", 40, new Vector2(1, 0.5f), Vector2.zero, p.Color, TextAnchor.MiddleRight);
-            run.distText.rectTransform.position = Camera.main.WorldToScreenPoint(new Vector2(9.3f, laneTop - 0.45f));
-            var name = Hud.Label(ui, p.name, 34, Vector2.zero, Vector2.zero, p.Color, TextAnchor.MiddleLeft);
-            name.rectTransform.position = Camera.main.WorldToScreenPoint(new Vector2(-9.3f, laneTop - 0.45f));
+            run.distText.rectTransform.position = Camera.main.WorldToScreenPoint(new Vector2(7.1f, laneTop - 0.45f)); // links van de timer
+            var tag = NameTag(p, new Vector2(-8.4f, laneTop - 0.45f), 26);
             runners[p.id] = run;
             Draw(run);
         }
@@ -195,6 +203,37 @@ public class ParkourRun : Minigame
         return Mathf.Max(d, 0f);
     }
 
+    protected override bool ShowTitleTag => false; // de banen vullen het hele scherm
+
+    // Krat (licht hout met X), hek (oranje + rode balk erop) of gat (met roze slijm). Kinderen schalen mee met de ouder.
+    SpriteRenderer MakeObstacle(Obstacle o)
+    {
+        if (o.kind == Kind.Pit)
+        {
+            var pit = Art.Spawn("Gat", Art.Square, new Color32(18, 10, 36, 255), Vector2.zero, new Vector2(o.w, 0.47f), transform, -6);
+            Art.Spawn("Slijm", Art.Circle, Hud.Ink, new Vector2(0, -0.32f), new Vector2(1.08f, 0.62f), pit.transform, -5);
+            Art.Spawn("Slijm", Art.Circle, Hud.Pink, new Vector2(0, -0.34f), new Vector2(1.0f, 0.54f), pit.transform, -4);
+            return pit;
+        }
+        var box = Art.Spawn(o.kind.ToString(), Art.Square, Hud.Ink, Vector2.zero, new Vector2(o.w, o.h), transform, -5);
+        Vector2 inner = new Vector2(1 - 0.12f / o.w, 1 - 0.12f / o.h);
+        if (o.kind == Kind.Block)
+        {
+            Art.Spawn("Hout", Art.Square, new Color32(255, 207, 107, 255), Vector2.zero, inner, box.transform, -4);
+            foreach (float a in new[] { 45f, -45f })
+                Art.Spawn("Kruis", Art.Square, new Color32(194, 122, 30, 255), Vector2.zero, new Vector2(1.15f, 0.14f), box.transform, -3).transform.localRotation = Quaternion.Euler(0, 0, a);
+        }
+        else
+        {
+            Art.Spawn("Hek", Art.Square, Hud.Orange, Vector2.zero, inner, box.transform, -4);
+            for (int i = 0; i < 3; i++) // donkere waarschuwingsstrepen
+                Art.Spawn("Streep", Art.Square, Hud.Ink, new Vector2(0, -0.3f + i * 0.3f), new Vector2(inner.x, 0.09f), box.transform, -3);
+            Art.Spawn("Balk rand", Art.Square, Hud.Ink, new Vector2(0, 0.5f), new Vector2(1.5f, 0.17f), box.transform, -3);
+            Art.Spawn("Balk", Art.Square, Hud.Red, new Vector2(0, 0.5f), new Vector2(1.4f, 0.1f), box.transform, -2);
+        }
+        return box;
+    }
+
     Obstacle ObstacleUnder(float dist, Kind kind, float margin = 0f)
     {
         foreach (var o in course)
@@ -246,6 +285,14 @@ public class ParkourRun : Minigame
         {
             float sx = ((s * 2.6f - r.dist) % 20.8f + 20.8f) % 20.8f - 10.4f;
             r.stripes[s].position = new Vector3(sx, r.groundY - 0.3f, 0);
+        }
+
+        // Skyline schuift langzamer mee (diepte-effect)
+        for (int b = 0; b < r.skyline.Count; b++)
+        {
+            var t = r.skyline[b];
+            float sx = ((b * 1.75f - r.dist * 0.35f) % 21f + 21f) % 21f - 10.5f;
+            t.position = new Vector3(sx, t.position.y, 0);
         }
     }
 

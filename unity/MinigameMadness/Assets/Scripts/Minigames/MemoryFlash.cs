@@ -16,7 +16,7 @@ public class MemoryFlash : Minigame
 
     const int StartLength = 3;
     // Zelfde 2x2 indeling als de knoppen op de telefoon: 0 linksboven, 1 rechtsboven, 2 linksonder, 3 rechtsonder
-    static readonly Vector2[] panelPos = { new Vector2(-1.6f, 2.0f), new Vector2(1.6f, 2.0f), new Vector2(-1.6f, -1.2f), new Vector2(1.6f, -1.2f) };
+    static readonly Vector2[] panelPos = { new Vector2(-1.85f, 1.45f), new Vector2(1.85f, 1.45f), new Vector2(-1.85f, -2.25f), new Vector2(1.85f, -2.25f) };
     static readonly float[] pitch = { 1f, 1.25f, 1.5f, 2f }; // elke kleur een eigen toon
 
     readonly List<int> sequence = new List<int>();
@@ -31,13 +31,21 @@ public class MemoryFlash : Minigame
     readonly HashSet<int> failed = new HashSet<int>(); // deze ronde af
     bool inputPhase;
     float inputStart;
-    Text info;
+    ArcadePanel infoPanel;
+    void SetInfo(string text) => infoPanel.SetText(text);
 
     protected override void Setup()
     {
+        // Donker bord met 4 grote vlakken (ontwerp), iets scheef
+        var board = Art.Spawn("Bord", Art.Square, Hud.Ink, new Vector2(0, -0.4f), new Vector2(8f, 8f), transform, -3).transform;
+        board.rotation = Quaternion.Euler(0, 0, -1f);
         for (int i = 0; i < 4; i++)
-            panels[i] = Art.Spawn("Vlak" + i, Art.Square, Dim(i), panelPos[i], new Vector2(3f, 3f), transform);
-        info = Hud.Label(ui, "", 64, Hud.Top, new Vector2(0, -70));
+        {
+            Art.Spawn("Rand", Art.Square, new Color32(61, 42, 107, 255), panelPos[i], new Vector2(3.5f, 3.5f), transform, -2);
+            Art.Spawn("Rand", Art.Square, Hud.Ink, panelPos[i], new Vector2(3.42f, 3.42f), transform, -1);
+            panels[i] = Art.Spawn("Vlak" + i, Art.Square, Dim(i), panelPos[i], new Vector2(3.28f, 3.28f), transform);
+        }
+        infoPanel = Hud.TextPanel(ui, "KIJK GOED!", 48, Hud.Yellow, Hud.Ink, Hud.Top, new Vector2(0, -80), -2f);
 
         for (int i = 0; i < Players.Count; i++)
         {
@@ -46,17 +54,18 @@ public class MemoryFlash : Minigame
             roundsSurvived[p.id] = 0;
             totalTime[p.id] = 0;
             // Spelers links en rechts van het speelveld
-            float x = i % 2 == 0 ? -650 : 650;
-            float y = i < 2 ? 120 : -200;
-            Hud.Label(ui, p.name, 52, Hud.Center, new Vector2(x, y + 50), p.Color);
-            animals[p.id] = Art.SpawnPlayer(p, new Vector2(x / 100f, (y + 150) / 100f), 1.3f, transform, 1);
+            var pos = new Vector2(i % 2 == 0 ? -7.4f : 7.4f, i < 2 ? 1.7f : -2.3f);
+            animals[p.id] = Art.SpawnPlayer(p, pos, 1.7f, transform, 1);
             Avatar(p, animals[p.id]);
-            statusTexts[p.id] = Hud.Label(ui, "", 44, Hud.Center, new Vector2(x, y - 20));
+            NameTag(p, pos + Vector2.down * 1.1f, 34);
+            statusTexts[p.id] = Hud.Label(ui, "", 40, Vector2.zero, Vector2.zero);
+            statusTexts[p.id].rectTransform.position = Camera.main.WorldToScreenPoint(pos + Vector2.down * 1.75f);
         }
     }
 
     static Color Bright(int i) => PlayerInfo.ColorFor(i + 1);
-    static Color Dim(int i) => Color.Lerp(Bright(i), Color.black, 0.75f);
+    static readonly Color32[] dim = { new Color32(74, 31, 53, 255), new Color32(28, 42, 85, 255), new Color32(22, 61, 46, 255), new Color32(74, 58, 18, 255) };
+    static Color Dim(int i) => dim[i];
 
     protected override void StartGame() => StartCoroutine(Rounds());
 
@@ -69,7 +78,7 @@ public class MemoryFlash : Minigame
             sequence.Add(Random.Range(0, 4));
 
             // --- Laten zien ---
-            info.text = "KIJK GOED! (" + sequence.Count + ")";
+            SetInfo("KIJK GOED! (" + sequence.Count + ")");
             Server.SetLayoutAll("wait");
             foreach (var p in Players)
             {
@@ -90,8 +99,8 @@ public class MemoryFlash : Minigame
             }
 
             // --- Natikken ---
-            info.text = "JOUW BEURT!";
-            Punchable.Punch(info.transform, 0.4f);
+            SetInfo("JOUW BEURT!");
+            Punchable.Punch(infoPanel.transform, 0.4f);
             Juice.Play(Sound.Go, 1f, 0.4f);
             progress.Clear();
             done.Clear();
@@ -116,7 +125,7 @@ public class MemoryFlash : Minigame
             int needed = Players.Count > 1 ? 1 : 0;
             if (alive.Count <= needed || sequence.Count >= 15)
             {
-                info.text = alive.Count == 1 ? Players.First(p => alive.Contains(p.id)).name + " WINT!" : "";
+                SetInfo(alive.Count == 1 ? Players.First(p => alive.Contains(p.id)).name + " WINT!" : "");
                 yield return new WaitForSeconds(1f);
                 EndGame();
                 yield break;

@@ -34,25 +34,35 @@ public class BalloonPump : Minigame
     bool pumping;
     int limit; // geheime grens deze ronde (zelfde voor iedereen: eerlijk)
     Text info;
+    ArcadePanel infoPanel;
 
     protected override void Setup()
     {
-        info = Hud.Label(ui, "", 70, Hud.Top, new Vector2(0, -70));
+        // Grond onderin, gele info-balk bovenaan, "geheime grens"-label rechtsboven (ontwerp)
+        Art.Spawn("Grond rand", Art.Square, Hud.Ink, new Vector2(0, -3.37f), new Vector2(30, 0.06f), transform, -4);
+        Art.Spawn("Grond", Art.Square, new Color32(61, 42, 107, 255), new Vector2(0, -5.4f), new Vector2(30, 4f), transform, -5);
+        infoPanel = Hud.TextPanel(ui, "BLAZEN!", 44, Hud.Yellow, Hud.Ink, Hud.Top, new Vector2(0, -80), -2f);
+        info = infoPanel.label;
+        Hud.TextPanel(ui, "GEHEIME GRENS", 22, Hud.Ink, Hud.Lilac, new Vector2(1, 1), new Vector2(-230, -80), 0f);
+        Hud.Diamond(ui, "?", new Vector2(1, 1), new Vector2(-85, -80), 80, Hud.Pink, Hud.Ink);
         for (int i = 0; i < Players.Count; i++)
         {
             var p = Players[i];
             float x = (i - (Players.Count - 1) / 2f) * 4.2f;
             var home = new Vector2(x, -0.5f);
             var sr = Art.Spawn(p.name, Art.Circle, p.Color, home, Vector2.one, transform, 1);
+            Art.Spawn("Rand", Art.Circle, Hud.Ink, Vector2.zero, Vector2.one * 1.08f, sr.transform, 0);       // dikke rand
+            Art.Spawn("Glim", Art.Circle, new Color(1, 1, 1, 0.55f), new Vector2(-0.22f, 0.2f), new Vector2(0.16f, 0.26f), sr.transform, 2);
             Art.Spawn("Touwtje", Art.Square, new Color(1, 1, 1, 0.4f), new Vector2(x, -2.5f), new Vector2(0.05f, 4f), transform, 0);
             // Dier onderaan het touwtje (houdt de ballon vast)
-            var animal = Art.SpawnPlayer(p, new Vector2(x, -3.2f), 1.3f, transform, 2);
+            var animal = Art.SpawnPlayer(p, new Vector2(x, -2.75f), 1.3f, transform, 2);
             Avatar(p, animal);
             balloons[p.id] = new Balloon { player = p, t = sr.transform, sr = sr, home = home, animal = animal };
             total[p.id] = 0;
             float sx = x * 100f;
-            Hud.Label(ui, p.name, 44, Hud.Center, new Vector2(sx, -400), p.Color);
-            totalTexts[p.id] = Hud.Label(ui, "0", 52, Hud.Center, new Vector2(sx, -460));
+            NameTag(p, new Vector2(x, -3.85f), 30);
+            totalTexts[p.id] = Hud.Label(ui, "0", 52, Vector2.zero, Vector2.zero);
+            totalTexts[p.id].rectTransform.position = Camera.main.WorldToScreenPoint(new Vector2(x, -4.65f));
         }
     }
 
@@ -71,20 +81,20 @@ public class BalloonPump : Minigame
                 b.sr.enabled = true;
                 b.sr.color = b.player.Color;
             }
-            info.text = $"RONDE {round}/{Rounds}: BLAZEN!";
+            infoPanel.SetText($"RONDE {round}/{Rounds}: BLAZEN!");
             Punchable.Punch(info.transform, 0.4f);
             Juice.Play(Sound.Go, 1f, 0.4f);
             pumping = true;
 
             for (float t = RoundTime; t > 0; t -= Time.deltaTime)
             {
-                info.text = $"RONDE {round}/{Rounds}: BLAZEN! {Mathf.CeilToInt(t)}";
+                infoPanel.SetText($"RONDE {round}/{Rounds}: BLAZEN! {Mathf.CeilToInt(t)}");
                 yield return null;
             }
             pumping = false;
 
             // Uitslag: niet geknapt = aantal taps als punten
-            info.text = $"De grens was {limit}!";
+            infoPanel.SetText($"De grens was {limit}!");
             Juice.Play(Sound.Good);
             foreach (var b in balloons.Values)
             {

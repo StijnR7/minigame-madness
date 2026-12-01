@@ -31,7 +31,7 @@ public class BlobBrawl : Minigame
         public int lives = Lives, jumpsLeft, facing = 1;
         public float damage, stunUntil, nextPunch, invulnUntil, fistUntil;
         public bool Out => lives <= 0;
-        public Text hud;
+        public ArcadePanel hud;
     }
 
     readonly Dictionary<int, Fighter> fighters = new Dictionary<int, Fighter>();
@@ -67,7 +67,7 @@ public class BlobBrawl : Minigame
 
             var f = new Fighter { player = p, rb = rb, sr = sr, fist = fist, facing = pos.x < 0 ? 1 : -1 };
             float x = (i - (Players.Count - 1) / 2f) * 440f;
-            f.hud = Hud.Label(ui, "", 46, Hud.Bottom, new Vector2(x, 40), p.Color);
+            f.hud = Hud.TextPanel(ui, p.name, 34, p.Color, Hud.Ink, Hud.Bottom, new Vector2(x, 50), i % 2 == 0 ? -2f : 2f);
             fighters[p.id] = f;
             UpdateHud(f);
         }
@@ -79,7 +79,16 @@ public class BlobBrawl : Minigame
 
     void Platform(Vector2 pos, Vector2 size, bool oneWay)
     {
-        var sr = Art.Spawn("Platform", Art.Square, oneWay ? new Color32(120, 110, 160, 255) : new Color32(90, 80, 125, 255), pos, size, transform, 1);
+        // Vloer = donkerpaars met cyaan bovenrand; zwevende platforms roze (bovenste geel). Allemaal met rand + schaduw.
+        Color fill = !oneWay ? new Color32(61, 42, 107, 255) : pos.y > 2f ? Hud.Yellow : Hud.Pink;
+        Art.Spawn("Schaduw", Art.Square, Hud.Ink, pos + new Vector2(0.1f, -0.1f), size + Vector2.one * 0.12f, transform, -1);
+        Art.Spawn("Rand", Art.Square, Hud.Ink, pos, size + Vector2.one * 0.12f, transform, 0);
+        var sr = Art.Spawn("Platform", Art.Square, fill, pos, size, transform, 1);
+        if (!oneWay)
+        {
+            Art.Spawn("Rand boven", Art.Square, Hud.Ink, pos + new Vector2(0, size.y / 2 - 0.2f), new Vector2(size.x, 0.06f), transform, 2);
+            Art.Spawn("Cyaan", Art.Square, Hud.Cyan, pos + new Vector2(0, size.y / 2 - 0.09f), new Vector2(size.x, 0.18f), transform, 2);
+        }
         var box = sr.gameObject.AddComponent<BoxCollider2D>();
         if (oneWay)
         {
@@ -224,7 +233,7 @@ public class BlobBrawl : Minigame
 
     void UpdateHud(Fighter f)
     {
-        f.hud.text = f.Out ? $"{f.player.name}  AF" : $"{f.player.name}  {Mathf.RoundToInt(f.damage)}%  {new string('*', f.lives)}";
+        f.hud.SetText(f.Out ? $"{f.player.name}  AF" : $"{f.player.name}  {Mathf.RoundToInt(f.damage)}%  {new string('*', f.lives)}");
     }
 
     protected override float ScoreFor(PlayerInfo p)

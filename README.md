@@ -287,6 +287,20 @@ Nog zonder echte art: speelvelden (racebaan, platforms, parkour-blokken, munten,
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
 
+### 2026-12-01 — Nieuwe looks voor 9 minigames + Parkour-map "Daken-sprint"
+- **Waarom:** ontwerpen uit Claude Design (Minigames.dc.html, Parkour Run Map.dc.html), stijl 1B.
+- **Voor alle games** (`Minigame`): rood naam-label linksboven (`ShowTitleTag`), timer in een wit ruitje rechtsboven, `NameTag()` = naam-label in de spelerkleur bij een dier. `Hud.Sky/SkyMid` = donkere "lucht"-kleur per speler.
+- **Tap Race:** banen in de luchtkleur van de speler met gekleurde strook, naam-labels.
+- **Quick Draw:** scherm wordt helemaal groen bij NU!, grote gele NU!-kaart, grond-strook met dieren, ronde-label, gele ruitjes per gewonnen ronde.
+- **Bumper Arena:** donkere achtergrond met stralen.
+- **Hete Aardappel:** grote tafel met oranje ring, naam-labels, "LONT ???"-label, rook boven wie af is.
+- **Kleur Chaos:** crème kaart met het woord, instructie-balk, tijdbalk die leegloopt, kleuren-legenda.
+- **Memory Flash:** donker bord met 4 grote vlakken (donker/fel), spelers aan de zijkanten met naam-labels, gele info-balk.
+- **Munten Jacht:** geblokt veld met gele rand, zilveren/gouden munten met rand en gloed, score-labels.
+- **Ballon Blazen:** grond-strook, ballonnen met dikke rand en glimmer, gele info-balk, "GEHEIME GRENS ?".
+- **Blob Brawl:** vloer met cyaan rand, roze/gele zwevende platforms met rand en schaduw, levens-labels per speler.
+- **Parkour Run "Daken-sprint":** lucht per speler, skyline die langzamer meeschuift (diepte), dak met gekleurde rand, kratten met X, hekken met waarschuwingsstrepen + rode balk, gaten met roze slijm.
+
 ### 2026-12-01 — Team-games: Blob Voetbal + Tank Battle
 - **Waarom:** wens voor 2v2-games; ontwerpen uit Claude Design (Blob Voetbal.dc.html, Tank Battle.dc.html).
 - **Teams** (`Minigame.TeamOf`, `TeamsText`): 4 spelers = 2v2 (eerste twee = rood+blauw), 2 spelers = 1v1, en bij Tank Battle 3 spelers = ieder voor zich. Teamgenoten krijgen dezelfde score, dus dezelfde punten.

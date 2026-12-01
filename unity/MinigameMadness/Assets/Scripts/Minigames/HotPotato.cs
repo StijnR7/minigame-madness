@@ -30,18 +30,25 @@ public class HotPotato : Minigame
     protected override void Setup()
     {
         alive = new List<PlayerInfo>(Players);
-        // Spelers in een cirkel
+        // Grote ronde tafel met oranje stippelring (ontwerp)
+        Art.Spawn("Schaduw", Art.Circle, Hud.Ink, new Vector2(0, -0.56f), new Vector2(13.16f, 7.16f), transform, -6);
+        Art.Spawn("Rand", Art.Circle, Hud.Ink, new Vector2(0, -0.4f), new Vector2(13.16f, 7.16f), transform, -5);
+        Art.Spawn("Tafel", Art.Circle, new Color32(61, 42, 107, 255), new Vector2(0, -0.4f), new Vector2(13f, 7f), transform, -4);
+        Art.Spawn("Ring", Art.Circle, new Color(1f, 0.62f, 0.11f, 0.5f), new Vector2(0, -0.4f), new Vector2(11.1f, 5.7f), transform, -3);
+        Art.Spawn("Ring binnen", Art.Circle, new Color32(61, 42, 107, 255), new Vector2(0, -0.4f), new Vector2(10.98f, 5.58f), transform, -2);
+        Hud.TextPanel(ui, "<color=#C9B8F0>LONT</color>  <color=#FF9F1C>???</color>", 30, Hud.Ink, Color.white, new Vector2(1, 1), new Vector2(-150, -75), -2f);
+        // Spelers rond de tafel
         for (int i = 0; i < Players.Count; i++)
         {
             var p = Players[i];
             float a = i * Mathf.PI * 2f / Players.Count + Mathf.PI / 2f;
-            var pos = new Vector2(Mathf.Cos(a) * 5.5f, Mathf.Sin(a) * 3f);
-            seats[p.id] = Art.SpawnPlayer(p, pos, 1.9f, transform, 1).transform;
+            var pos = new Vector2(Mathf.Cos(a) * 6.25f, Mathf.Sin(a) * 3.5f + 0.35f);
+            seats[p.id] = Art.SpawnPlayer(p, pos, 1.7f, transform, 1).transform;
             Avatar(p, seats[p.id]);
-            var label = Hud.Label(ui, p.name, 44, Vector2.zero, Vector2.zero, p.Color);
-            label.rectTransform.position = Camera.main.WorldToScreenPoint(pos + Vector2.down * 1.3f);
+            NameTag(p, pos + Vector2.down * 1.1f, 30);
         }
         bombSprite = Art.Spawn("Bom", Art.Circle, Color.black, Vector2.zero, Vector2.one * 0.9f, transform, 5);
+        Art.Spawn("Bom rand", Art.Circle, Hud.Ink, Vector2.zero, Vector2.one * 1.15f, bombSprite.transform, 4);
         Art.Spawn("Lont", Art.Square, new Color(1f, 0.6f, 0.1f), new Vector2(0.25f, 0.5f), new Vector2(0.15f, 0.4f), bombSprite.transform, 6);
         bomb = bombSprite.transform;
     }
@@ -121,6 +128,7 @@ public class HotPotato : Minigame
         eliminated.Add(victim.id);
         seats[victim.id].GetComponent<SpriteRenderer>().color = new Color(0.45f, 0.45f, 0.45f); // grijs = af
         Art.SetFace(seats[victim.id], Face.Verdrietig);
+        Art.SpawnArt("rook", (Vector2)seats[victim.id].position + new Vector2(0.1f, 0.9f), 1.1f, transform, 3, Color.gray).gameObject.AddComponent<Bob>().period = 1.6f;
         bomb.gameObject.SetActive(false);
         Popup.AtWorld("BOEM!", seats[victim.id].position + Vector3.up, Hud.Yellow, 120);
         Juice.Shake(0.6f, 0.4f);

@@ -33,20 +33,21 @@ public class TapRace : Minigame
         for (int i = 0; i < 6; i++)
             Art.SpawnArt("finish", new Vector2(FinishX + 0.6f, 4.4f - 1f - i * 2f), 0.5f, transform, 0, Color.white);
 
+        // Banen zoals het ontwerp: onder het titel-label (vanaf 150 px) tot de onderkant, elk in de "lucht"-kleur van de speler
+        float top = 3.9f, laneH = 9.3f / Players.Count;
         for (int i = 0; i < Players.Count; i++)
         {
             var p = Players[i];
-            float y = LaneY(i, Players.Count, 2.2f);
-            Art.Spawn("Baan", Art.Square, new Color(1, 1, 1, 0.06f), new Vector2(1f, y), new Vector2(15f, 1.6f), transform, -1);
-            // Dier in een kart (kart in spelerkleur)
-            var (car, animal) = Art.SpawnRider(p, "kart", new Vector2(StartX, y - 0.15f), 1.5f, transform, 2);
+            float y = top - laneH * (i + 0.5f), bottom = y - laneH / 2;
+            Art.Spawn("Baan", Art.Square, Hud.Sky(p.id), new Vector2(0, y), new Vector2(24f, laneH), transform, -3);
+            Art.Spawn("Lijn", Art.Square, Hud.Ink, new Vector2(0, y + laneH / 2), new Vector2(24f, 0.06f), transform, -2);
+            Art.Spawn("Strook", Art.Square, Hud.Ink, new Vector2(0, bottom + 0.1f), new Vector2(24f, 0.2f), transform, -2);
+            Art.Spawn("Strook", Art.Square, p.Color, new Vector2(0, bottom + 0.08f), new Vector2(24f, 0.12f), transform, -1);
+            // Dier in een kart (kart in spelerkleur), rijdt over de gekleurde strook
+            var (car, animal) = Art.SpawnRider(p, "kart", new Vector2(StartX, bottom + 0.75f), 1.5f, transform, 2);
             racers[p.id] = new Racer { player = p, car = car, animal = animal };
             Avatar(p, animal);
-
-            var cam = Camera.main;
-            // Naam links van de startlijn (rechts uitgelijnd)
-            var label = Hud.Label(ui, p.name, 40, Vector2.zero, Vector2.zero, p.Color, TextAnchor.MiddleRight);
-            label.rectTransform.position = cam.WorldToScreenPoint(new Vector2(StartX - 0.8f, y));
+            NameTag(p, new Vector2(-8.3f, y), 30);
         }
     }
 

@@ -40,7 +40,19 @@ public class CoinRush : Minigame
 
     protected override void Setup()
     {
-        Art.Spawn("Veld", Art.Square, new Color32(32, 32, 46, 255), Vector2.zero, new Vector2(HalfW * 2, HalfH * 2), transform, -2);
+        // Veld: geblokte vloer met een dikke gele rand en harde schaduw (ontwerp)
+        var size = new Vector2(HalfW * 2, HalfH * 2);
+        Art.Spawn("Schaduw", Art.Square, Hud.Ink, new Vector2(0.14f, -0.14f), size + Vector2.one * 0.6f, transform, -6);
+        Art.Spawn("Rand", Art.Square, Hud.Ink, Vector2.zero, size + Vector2.one * 0.6f, transform, -5);
+        Art.Spawn("Geel", Art.Square, Hud.Yellow, Vector2.zero, size + Vector2.one * 0.44f, transform, -4);
+        Art.Spawn("Rand", Art.Square, Hud.Ink, Vector2.zero, size + Vector2.one * 0.16f, transform, -3);
+        for (float x = -HalfW; x < HalfW - 0.01f; x += 1.2f)
+            for (float y = -HalfH; y < HalfH - 0.01f; y += 1.2f)
+            {
+                float w = Mathf.Min(1.2f, HalfW - x), h = Mathf.Min(1.2f, HalfH - y);
+                bool even = (Mathf.RoundToInt((x + HalfW) / 1.2f) + Mathf.RoundToInt((y + HalfH) / 1.2f)) % 2 == 0;
+                Art.Spawn("Vloer", Art.Square, even ? new Color32(51, 36, 92, 255) : new Color32(46, 32, 84, 255), new Vector2(x + w / 2, y + h / 2), new Vector2(w, h), transform, -2);
+            }
         // Muren (onzichtbare colliders rondom)
         var walls = new GameObject("Muren");
         walls.transform.SetParent(transform, false);
@@ -68,7 +80,7 @@ public class CoinRush : Minigame
             byCollider[col] = r;
 
             float x = (i - (Players.Count - 1) / 2f) * 420f;
-            scoreTexts[p.id] = Hud.Label(ui, p.name + ": 0", 48, Hud.Bottom, new Vector2(x, 32), p.Color);
+            scoreTexts[p.id] = Hud.TextPanel(ui, p.name + ": 00", 34, p.Color, Hud.Ink, Hud.Bottom, new Vector2(x, 50), i % 2 == 0 ? -2f : 2f).label;
         }
         for (int i = 0; i < 5; i++) SpawnCoin(RandomSpot(), Random.value < 0.1f ? 5 : 1);
     }
@@ -77,10 +89,18 @@ public class CoinRush : Minigame
 
     void SpawnCoin(Vector2 pos, int value)
     {
-        var color = value > 1 ? new Color(1f, 0.85f, 0.2f) : new Color(0.85f, 0.85f, 0.85f);
-        var sr = Art.Spawn("Munt", Art.Circle, color, pos, Vector2.one * (value > 1 ? 0.7f : 0.45f), transform, 1);
-        Punchable.Punch(sr.transform, 0.5f);
-        coins.Add(new Coin { t = sr.transform, value = value });
+        // Zilver = 1, goud = 5 (groter, met gloed). Donkere rand + schaduwkant, zoals het ontwerp.
+        bool gold = value > 1;
+        float d = gold ? 0.95f : 0.6f;
+        var coin = new GameObject("Munt").transform;
+        coin.SetParent(transform, false);
+        coin.localPosition = pos;
+        if (gold) Art.Spawn("Gloed", Art.Circle, new Color(1f, 0.8f, 0f, 0.35f), Vector2.zero, Vector2.one * d * 1.7f, coin, 0);
+        Art.Spawn("Rand", Art.Circle, Hud.Ink, Vector2.zero, Vector2.one * d, coin, 1);
+        Art.Spawn("Schaduw", Art.Circle, gold ? new Color32(229, 154, 0, 255) : new Color32(168, 156, 196, 255), Vector2.zero, Vector2.one * d * 0.8f, coin, 2);
+        Art.Spawn("Munt", Art.Circle, gold ? Hud.Yellow : new Color32(230, 225, 242, 255), new Vector2(-0.04f, 0.04f) * d, Vector2.one * d * 0.66f, coin, 3);
+        Punchable.Punch(coin, 0.5f);
+        coins.Add(new Coin { t = coin, value = value });
     }
 
     protected override void OnInput(PlayerInfo p, Msg m)

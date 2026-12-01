@@ -25,6 +25,7 @@ public abstract class Minigame : MonoBehaviour
     public virtual string ButtonLabel => "";
     public virtual float Duration => 30f;  // seconden
     protected virtual bool ShowTimer => true;
+    protected virtual bool ShowTitleTag => true; // rood naam-label linksboven
 
     // Punten per plek: 1e, 2e, 3e, 4e
     public static readonly int[] RankPoints = { 100, 60, 30, 10 };
@@ -56,12 +57,18 @@ public abstract class Minigame : MonoBehaviour
         ui = Hud.Group(Title + " UI");
         TimeLeft = Duration;
         Setup();
+        // Naam van de game als rood label linksboven (zoals in alle ontwerpen)
+        if (ShowTitleTag)
+        {
+            var tag = Hud.TextPanel(ui, Title, 44, Hud.Red, Color.white, new Vector2(0, 1), Vector2.zero, -2f, true, 22f);
+            tag.Rect.anchoredPosition = new Vector2(48 + tag.Rect.sizeDelta.x / 2, -72);
+        }
     }
 
     public void Begin()
     {
         if (ShowTimer) // tijd in een donker scheef labeltje bovenaan
-            timerText = Hud.TextPanel(ui, Mathf.CeilToInt(Duration).ToString(), 56, Hud.Ink, Color.white, Hud.Top, new Vector2(0, -65), -2f, false, 30f).label;
+            timerText = Hud.Diamond(ui, Mathf.CeilToInt(Duration).ToString(), new Vector2(1, 1), new Vector2(-110, -100), 130, Color.white, Hud.Ink);
         IsRunning = true;
         StartGame();
     }
@@ -90,7 +97,7 @@ public abstract class Minigame : MonoBehaviour
             if (timerText.text != sec.ToString())
             {
                 timerText.text = sec.ToString();
-                if (sec <= 5) { timerText.color = new Color(1f, 0.3f, 0.3f); Punchable.Punch(timerText.transform, 0.4f); Juice.Play(Sound.Count, 1.5f, 0.3f); }
+                if (sec <= 5) { timerText.color = Hud.Red; Punchable.Punch(timerText.transform.parent, 0.3f); Juice.Play(Sound.Count, 1.5f, 0.3f); }
             }
         }
         GameUpdate();
@@ -133,6 +140,14 @@ public abstract class Minigame : MonoBehaviour
 
     /// <summary>Y-positie voor baan/rij i bij n spelers (verdeeld over het scherm).</summary>
     protected static float LaneY(int i, int n, float spacing = 2f) => ((n - 1) / 2f - i) * spacing;
+
+    /// <summary>Naam-label in de spelerkleur op een plek in de wereld (bijv. onder een dier).</summary>
+    protected ArcadePanel NameTag(PlayerInfo p, Vector2 world, int size = 30, float rotation = -2f)
+    {
+        var tag = Hud.TextPanel(ui, p.name, size, p.Color, Hud.Ink, Vector2.zero, Vector2.zero, rotation, false, 16f);
+        tag.Rect.position = Camera.main.WorldToScreenPoint(world);
+        return tag;
+    }
 
     /// <summary>Positie uit een ontwerp (1920x1080 pixels, y omlaag) naar wereld-units (midden = 0,0, y omhoog).</summary>
     protected static Vector2 DesignPx(float x, float y) => new Vector2((x - 960f) / 100f, (540f - y) / 100f);

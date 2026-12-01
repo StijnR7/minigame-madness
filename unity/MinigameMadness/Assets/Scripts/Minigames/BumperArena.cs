@@ -24,6 +24,13 @@ public class BumperArena : Minigame
     {
         radius = StartRadius;
         // Arena = grote cirkel; rand iets lichter (de rand is puur visueel)
+        // Donkere achtergrond met lichtere "zonnestralen" vanuit het midden (ontwerp)
+        Art.Spawn("Donker", Art.Square, new Color32(18, 10, 36, 255), Vector2.zero, new Vector2(30, 20), transform, -50);
+        for (int i = 0; i < 18; i++)
+        {
+            var ray = Art.Spawn("Straal", Art.Square, new Color32(27, 16, 51, 255), Vector2.zero, new Vector2(30, 1.4f), transform, -49);
+            ray.transform.rotation = Quaternion.Euler(0, 0, i * 20f);
+        }
         arena = Art.SpawnArt("arena", Vector2.zero, StartRadius * 2 + 0.4f, transform, -1, new Color32(40, 40, 58, 255)).transform;
 
         var material = new PhysicsMaterial2D { bounciness = 0.9f, friction = 0f };
