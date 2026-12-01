@@ -134,6 +134,28 @@ public abstract class Minigame : MonoBehaviour
     /// <summary>Y-positie voor baan/rij i bij n spelers (verdeeld over het scherm).</summary>
     protected static float LaneY(int i, int n, float spacing = 2f) => ((n - 1) / 2f - i) * spacing;
 
+    /// <summary>Positie uit een ontwerp (1920x1080 pixels, y omlaag) naar wereld-units (midden = 0,0, y omhoog).</summary>
+    protected static Vector2 DesignPx(float x, float y) => new Vector2((x - 960f) / 100f, (540f - y) / 100f);
+
+    /// <summary>
+    /// Teams voor team-games: met 4 spelers 2v2 (eerste twee = team 0), met 2 spelers 1v1.
+    /// Met 3 spelers (alleen als 'freeForAll3') speelt iedereen voor zichzelf.
+    /// </summary>
+    protected int TeamOf(PlayerInfo p, bool freeForAll3 = false)
+    {
+        int i = Players.IndexOf(p), n = Players.Count;
+        if (n == 3 && freeForAll3) return i;
+        return i < (n + 1) / 2 ? 0 : 1;
+    }
+
+    /// <summary>Tekst zoals "Anna + Bram  VS  Cem + Dewi" voor de uitleg.</summary>
+    protected string TeamsText(bool freeForAll3 = false)
+    {
+        if (Players == null || Players.Count == 0) return "";
+        var groups = Players.GroupBy(p => TeamOf(p, freeForAll3)).Select(g => string.Join(" + ", g.Select(p => p.name.ToUpper())));
+        return string.Join("  VS  ", groups);
+    }
+
     protected virtual void OnDestroy()
     {
         if (ui != null) Destroy(ui.gameObject);

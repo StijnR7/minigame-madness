@@ -26,6 +26,8 @@ public class GameManager : MonoBehaviour
         (typeof(TapRace), Category.Party),
         (typeof(ColorChaos), Category.Brein),
         (typeof(MemoryFlash), Category.Brein),
+        (typeof(BlobVoetbal), Category.Actie),
+        (typeof(TankBattle), Category.Actie),
     };
 
     // Hoeveel van elke soort per potje: 3 actie + 1 party + 1 brein = 5 games (~5 minuten).
@@ -36,7 +38,17 @@ public class GameManager : MonoBehaviour
 
     // Kies de games voor een potje, in willekeurige volgorde.
     // Testen (command line): "-games 11" = alles spelen, "-only KartRace,BlobBrawl" = alleen deze.
-    public static List<Type> ChooseGames()
+    // Games die alleen met een bepaald aantal spelers kunnen (de rest kan altijd)
+    static readonly Dictionary<Type, int[]> OnlyFor = new Dictionary<Type, int[]>
+    {
+        { typeof(BlobVoetbal), new[] { 2, 4 } },   // 1v1 of 2v2
+        { typeof(TankBattle), new[] { 2, 3, 4 } }, // 1v1, 1v1v1 of 2v2
+    };
+
+    public static bool CanPlay(Type game, int players) =>
+        !OnlyFor.TryGetValue(game, out var counts) || counts.Contains(players);
+
+    public static List<Type> ChooseGames(int players)
     {
         string[] args = Environment.GetCommandLineArgs();
         int only = Array.IndexOf(args, "-only");
@@ -46,7 +58,7 @@ public class GameManager : MonoBehaviour
             return Playlist.Select(e => e.game).Where(t => names.Contains(t.Name)).ToList();
         }
 
-        var shuffled = Playlist.OrderBy(_ => UnityEngine.Random.value).ToList();
+        var shuffled = Playlist.Where(e => CanPlay(e.game, players)).OrderBy(_ => UnityEngine.Random.value).ToList();
         int g = Array.IndexOf(args, "-games");
         if (g >= 0 && g < args.Length - 1 && int.TryParse(args[g + 1], out int n))
             return shuffled.Take(n).Select(e => e.game).ToList();
@@ -193,7 +205,7 @@ public class GameManager : MonoBehaviour
         foreach (var p in Players) p.score = 0;
 
         // Willekeurige keuze en volgorde
-        var order = ChooseGames();
+        var order = ChooseGames(Players.Count(p => p.connected));
         for (int i = 0; i < order.Count; i++)
             yield return PlayMinigame(order[i], i + 1, order.Count);
 

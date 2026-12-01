@@ -46,6 +46,8 @@ Per potje: **3 Actie + 1 Party + 1 Brein**, willekeurig gekozen en geschud (`Gam
 |---|---|---|---|
 | **Kart Race** | Actie | joystick + BOOST | Wijs waar je heen wilt; 3 rondjes over een ovaal. Gele pijlen = boost, gras remt, afsnijden telt niet |
 | **Parkour Run** | Actie | button (SPRING) | Je rent vanzelf; spring (2x) over blokken, muren en gaten. Sneller naarmate de tijd loopt. Verste afstand wint |
+| **Blob Voetbal** | Actie (team) | joystick + SCHIET | 1v1 (2 spelers) of 2v2 (4). Dash + bal raken = hard schot. Eerste met 3 goals, anders na 60 sec wie voorstaat, gelijk = golden goal |
+| **Tank Battle** | Actie (team) | joystick2 (SCHILD + SCHIET) | 1v1, 1v1v1 (3 spelers) of 2v2. Kogels stuiteren 2x, schild kaatst terug, 3 hartjes, power-ups (dubbel, turbo, hart). Laatste team over wint |
 | **Blob Brawl** | Actie | joystick2 (SPRING + SLA) | Vechten op platforms. Meer schade % = verder wegvliegen. Van het scherm = leven kwijt, 3 levens |
 | **Tap Race** | Party | button | Tik zo snel je kan, eerste bij de finish wint |
 | **Quick Draw** | Party | button | Wacht op NU!, dan tikken. Te vroeg = af. 3 rondes |
@@ -284,6 +286,15 @@ Nog zonder echte art: speelvelden (racebaan, platforms, parkour-blokken, munten,
 ## Changelog
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
+
+### 2026-12-01 — Team-games: Blob Voetbal + Tank Battle
+- **Waarom:** wens voor 2v2-games; ontwerpen uit Claude Design (Blob Voetbal.dc.html, Tank Battle.dc.html).
+- **Teams** (`Minigame.TeamOf`, `TeamsText`): 4 spelers = 2v2 (eerste twee = rood+blauw), 2 spelers = 1v1, en bij Tank Battle 3 spelers = ieder voor zich. Teamgenoten krijgen dezelfde score, dus dezelfde punten.
+- **Alleen met het juiste aantal spelers:** `GameManager.OnlyFor` — Voetbal alleen met 2 of 4, Tank met 2-4. Bij een ander aantal wordt de game niet gekozen.
+- **Blob Voetbal:** grasveld met lijnen, teamkleur-panelen, doelen (`doel_*.svg`), 2 stuiterpaaltjes, bal met physics, dash = schot, GOAL!-knal + confetti, golden goal.
+- **Tank Battle:** arena met geblokte vloer, kratten en blokken (`krat_top`, `blok`), tanks per kleur met dier in het luik, stuiterende kogels (eigen botsing tegen muren), schild, power-ups, hartjes, explosie + wrak + rook, OEPS! bij eigen team raken.
+- **Nieuwe art** uit het ontwerp in `art/svg` (bal, doelen, tanks, kogels, explosie, rook, schild, muzzle, power-ups, hartjes, krat, blok, vlam) en als PNG in Unity.
+- Nog niet gedaan uit dat ontwerp: nieuwe looks voor de 9 andere minigames (Minigames.dc.html) en de Parkour-map "Daken-sprint".
 
 ### 2026-12-01 — Kart Race: nieuwe map "Slijmcircuit"
 - **Waarom:** ontwerp "Kart Race Map" (stijl 1B): bochtig circuit over het hele scherm i.p.v. het ovaal.
