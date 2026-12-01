@@ -70,6 +70,18 @@
 
   #scherm-wait, #scherm-fout { flex-direction: column; gap: 2vh; }
 
+  /* Layout: skin kiezen (in de lobby). 4x2 raster, bezette skins grijs. */
+  #scherm-skins { flex-direction: column; gap: 1.5vh; }
+  #scherm-skins h1 { font-size: clamp(18px, 5vh, 30px); }
+  #skin-raster { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5vh 2vw; width: 100%; max-width: 760px; flex: 1; min-height: 0; }
+  .skin { position: relative; border: 4px solid transparent; border-radius: 18px; background: var(--paneel); color: var(--tekst); font: inherit; font-weight: 800; font-size: clamp(12px, 3.6vh, 18px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; min-height: 0; transition: transform .1s; }
+  .skin img { height: calc(100% - 1.4em); max-height: 120px; aspect-ratio: 1; object-fit: contain; pointer-events: none; }
+  .skin:active { transform: scale(.94); }
+  .skin.mijn { border-color: var(--kleur); background: #2a2a3a; transform: scale(1.04); }
+  .skin.bezet { color: #666; }
+  .skin.bezet img { opacity: .35; filter: grayscale(1); } /* alleen het plaatje grijs, stipje blijft in kleur */
+  .skin .eigenaar { position: absolute; top: 4px; right: 6px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #000; }
+
   /* "Draai je telefoon" (alleen als je al meedoet en hem rechtop houdt) */
   #draai { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 30px; }
   #draai .telefoon { width: 60px; height: 100px; border: 5px solid var(--kleur); border-radius: 12px; animation: draai 1.6s ease-in-out infinite; }
@@ -112,6 +124,12 @@
   <h1>👀 Kijk naar het grote scherm!</h1>
 </div>
 
+<!-- Skin kiezen (lobby). Elke skin kan maar door één speler gekozen worden. -->
+<div class="scherm" id="scherm-skins">
+  <h1>Kies je dier!</h1>
+  <div id="skin-raster"></div>
+</div>
+
 <!-- Eén knop -->
 <div class="scherm" id="scherm-button">
   <button id="grote-knop">TAP!</button>
@@ -151,6 +169,12 @@
 <script>
 // Spelerkleuren (id 1-4). Zelfde kleuren als in Unity (PlayerInfo.cs)!
 const KLEUREN = ["#888", "#ff4d5e", "#3d8bff", "#34d07b", "#ffcc00"];
+const KLEURNAMEN = ["", "rood", "blauw", "groen", "geel"]; // voor de plaatjes in /skins/
+// Skins 0-7. Zelfde volgorde als PlayerInfo.cs en art/tools/generate.js!
+const SKINS = ["vos", "panda", "kikker", "pinguin", "kat", "beer", "uil", "haai"];
+const SKIN_NAMEN = ["Vos", "Panda", "Kikker", "Pinguïn", "Kat", "Beer", "Uil", "Haai"];
+let mijnSkin = -1;
+let bezetteSkins = []; // [{ id, skin }] van iedereen in de kamer (van de server)
 
 const params = new URLSearchParams(location.search);
 let kamer = (params.get("room") || "").toUpperCase();
@@ -200,7 +224,10 @@ function verbind() {
   $("naam").blur(); // toetsenbord weg
   $("foutmelding").textContent = "Verbinden...";
   ws = new WebSocket(location.origin.replace(/^http/, "ws"));
-  ws.onopen = () => stuur({ type: "join", code: kamer, name: naam });
+  // Vorige skin meesturen: na een refresh krijg je hem terug (als hij nog vrij is)
+  let vorigeSkin = -1;
+  try { vorigeSkin = Number(localStorage.getItem("mm-skin") ?? -1); } catch {}
+  ws.onopen = () => stuur({ type: "join", code: kamer, name: naam, skin: vorigeSkin });
   ws.onmessage = (e) => verwerk(JSON.parse(e.data));
   ws.onclose = () => {
     if (mijnId) { $("fout-tekst").textContent = "Verbinding kwijt"; toonScherm("fout"); }
@@ -218,9 +245,16 @@ function verwerk(msg) {
       $("balk-naam").textContent = msg.name;
       $("balk").classList.add("zichtbaar");
       document.body.classList.add("meedoen");
+      zetMijnSkin(msg.skin);
       tril(100);
       zetLayout("wait");
       meetPing();
+      break;
+    case "skins":
+      bezetteSkins = msg.taken || [];
+      const ik = bezetteSkins.find((t) => t.id === mijnId);
+      if (ik) zetMijnSkin(ik.skin);
+      tekenSkins();
       break;
     case "error":
       $("foutmelding").textContent = msg.text;
@@ -255,6 +289,37 @@ function zetLayout(layout, label) {
   $("knop-b").textContent = labels[1] || "B";
   $("actieknoppen").classList.toggle("twee", layout === "joystick2");
   if (layout === "gyro") startGyro();
+}
+
+// ---------- Skins ----------
+function zetMijnSkin(skin) {
+  if (typeof skin !== "number") return;
+  mijnSkin = skin;
+  try { localStorage.setItem("mm-skin", String(skin)); } catch {}
+  tekenSkins();
+}
+
+// Raster opnieuw tekenen: jouw skin omlijnd, skins van anderen grijs met hun kleur-stipje
+function tekenSkins() {
+  const raster = $("skin-raster");
+  if (!mijnId) return;
+  raster.innerHTML = "";
+  SKINS.forEach((key, i) => {
+    const eigenaar = bezetteSkins.find((t) => t.skin === i);
+    const vanAnder = eigenaar && eigenaar.id !== mijnId;
+    const knop = document.createElement("button");
+    knop.className = "skin" + (i === mijnSkin ? " mijn" : "") + (vanAnder ? " bezet" : "");
+    knop.innerHTML = `<img src="skins/${key}_${KLEURNAMEN[mijnId]}.svg" alt="">${SKIN_NAMEN[i]}` +
+      (vanAnder ? `<span class="eigenaar" style="background:${KLEUREN[eigenaar.id]}"></span>` : "");
+    knop.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (vanAnder) { toonFeedback("Al bezet!"); tril([30, 40, 30]); return; }
+      if (i === mijnSkin) return;
+      stuur({ type: "skin", value: i }); // de server beslist; we wachten op zijn "skins"-bericht
+      tril(20);
+    });
+    raster.appendChild(knop);
+  });
 }
 
 function toonFeedback(tekst) {

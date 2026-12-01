@@ -72,6 +72,7 @@ public class GameManager : MonoBehaviour
     {
         Server.OnPlayerJoin += HandleJoin;
         Server.OnPlayerLeave += HandleLeave;
+        Server.OnPlayerSkin += HandleSkin;
         Server.OnInput += HandleInput;
         Server.OnDisconnected += HandleDisconnect;
         ShowLobby();
@@ -113,7 +114,7 @@ public class GameManager : MonoBehaviour
         Juice.Play(Sound.Join);
         if (CurrentState == State.Lobby)
         {
-            Server.SetLayout(id, "button"); // in de lobby kun je alvast tikken (je blokje wiebelt)
+            Server.SetLayout(id, "skins"); // in de lobby kies je je skin
             Server.SendFeedback(id, "Je doet mee!");
         }
         else
@@ -121,6 +122,21 @@ public class GameManager : MonoBehaviour
             if (current != null && current.IsRunning) Server.SetLayout(id, current.Layout, current.ButtonLabel);
             else Server.SetLayout(id, "wait");
             Server.SendFeedback(id, "Welkom terug!");
+        }
+    }
+
+    // Skin gekozen of gewisseld. De server heeft al gecheckt dat niemand anders hem heeft.
+    // (Na de lobby krijgen telefoons geen skin-kiezer meer, dus wisselen kan alleen in de lobby.)
+    void HandleSkin(int id, int skin)
+    {
+        var p = GetPlayer(id);
+        if (p == null) return;
+        bool changed = p.skin != skin;
+        p.skin = skin;
+        if (changed && CurrentState == State.Lobby)
+        {
+            lobby?.Wiggle(id);
+            Juice.Play(Sound.Tap, 1f + id * 0.15f, 0.3f);
         }
     }
 
@@ -162,7 +178,7 @@ public class GameManager : MonoBehaviour
         CurrentState = State.Lobby;
         Players.RemoveAll(p => !p.connected);
         foreach (var p in Players) p.score = 0;
-        Server.SetLayoutAll("button");
+        Server.SetLayoutAll("skins");
         lobby = new GameObject("Lobby").AddComponent<Lobby>();
     }
 

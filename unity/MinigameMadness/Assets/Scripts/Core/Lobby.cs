@@ -62,7 +62,7 @@ public class Lobby : MonoBehaviour
         {
             var p = GameManager.Instance.GetPlayer(i + 1);
             slotBoxes[i].color = p != null ? p.Color : new Color(1, 1, 1, 0.08f);
-            slotNames[i].text = p != null ? p.name : "vrij";
+            slotNames[i].text = p != null ? $"{p.name}\n<size=32>{p.SkinName}</size>" : "vrij"; // skinnaam kleiner eronder
             slotNames[i].color = p != null ? Color.black : new Color(1, 1, 1, 0.3f);
         }
 

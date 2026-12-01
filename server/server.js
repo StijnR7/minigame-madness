@@ -1,6 +1,8 @@
 // Minigame Madness - relay server
 // Telefoons (controllers) en Unity (host) praten allebei via WebSocket met deze server.
 // De server doet zelf geen game-logica: hij beheert kamers en stuurt berichten door.
+// Uitzondering: skins. De server zorgt dat elke skin maar door één speler per kamer gekozen is,
+// net zoals hij de plekken 1-4 verdeelt. (Hij kent als enige alle telefoons, ook als Unity nog laadt.)
 
 const path = require("path");
 const http = require("http");
@@ -10,6 +12,7 @@ const { WebSocketServer } = require("ws");
 
 const PORT = process.env.PORT || 3000; // Render geeft zelf een PORT mee
 const MAX_PLAYERS = 4;
+const SKIN_COUNT = 8; // skins 0-7 (namen staan in controller.html en PlayerInfo.cs)
 // Letters zonder I/O/0/1 zodat je de code niet verkeerd kunt lezen
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
@@ -36,7 +39,7 @@ app.get("/health", (req, res) => res.send("ok"));
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
 
-// rooms: code -> { host: ws, players: Map<id, { ws, name }> }
+// rooms: code -> { host: ws, players: Map<id, { ws, name, skin }> }
 const rooms = new Map();
 
 function makeCode() {
@@ -56,6 +59,25 @@ function send(ws, obj) {
 function freeId(room) {
   for (let id = 1; id <= MAX_PLAYERS; id++) if (!room.players.has(id)) return id;
   return 0;
+}
+
+// ---------- Skins ----------
+function skinTaken(room, skin, exceptId = 0) {
+  for (const [id, p] of room.players) if (id !== exceptId && p.skin === skin) return true;
+  return false;
+}
+
+// Liefst de skin die de telefoon vraagt (bijv. onthouden na een refresh), anders de eerste vrije
+function pickSkin(room, wanted) {
+  if (Number.isInteger(wanted) && wanted >= 0 && wanted < SKIN_COUNT && !skinTaken(room, wanted)) return wanted;
+  for (let s = 0; s < SKIN_COUNT; s++) if (!skinTaken(room, s)) return s;
+  return 0; // kan niet gebeuren: 8 skins, max 4 spelers
+}
+
+// Alle telefoons laten weten wie welke skin heeft, zodat bezette skins grijs worden
+function sendSkins(room) {
+  const taken = [...room.players].map(([id, p]) => ({ id, skin: p.skin }));
+  for (const p of room.players.values()) send(p.ws, { type: "skins", taken });
 }
 
 wss.on("connection", (ws) => {
@@ -102,11 +124,13 @@ wss.on("connection", (ws) => {
       ws.role = "player";
       ws.code = code;
       ws.playerId = id;
-      room.players.set(id, { ws, name });
+      const skin = pickSkin(room, msg.skin);
+      room.players.set(id, { ws, name, skin });
 
-      send(ws, { type: "welcome", id, name });
-      send(room.host, { type: "join", id, name });
-      console.log(`${name} (#${id}) joint ${code}`);
+      send(ws, { type: "welcome", id, name, skin });
+      send(room.host, { type: "join", id, name, skin });
+      sendSkins(room);
+      console.log(`${name} (#${id}) joint ${code} als skin ${skin}`);
       return;
     }
 
@@ -119,6 +143,22 @@ wss.on("connection", (ws) => {
     if (msg.type === "leave") {
       disconnect(ws);
       ws.close();
+      return;
+    }
+
+    // --- Telefoon kiest een andere skin ---
+    if (msg.type === "skin" && ws.role === "player") {
+      const me = room.players.get(ws.playerId);
+      const skin = Number(msg.value);
+      if (!me || !Number.isInteger(skin) || skin < 0 || skin >= SKIN_COUNT) return;
+      if (skinTaken(room, skin, ws.playerId)) {
+        send(ws, { type: "feedback", text: "Die skin is al bezet!" });
+        sendSkins(room); // zodat de telefoon weer de juiste stand ziet
+        return;
+      }
+      me.skin = skin;
+      send(room.host, { type: "skin", id: ws.playerId, skin });
+      sendSkins(room);
       return;
     }
 
@@ -163,6 +203,7 @@ function disconnect(ws) {
   } else if (ws.role === "player") {
     room.players.delete(ws.playerId);
     send(room.host, { type: "leave", id: ws.playerId });
+    sendSkins(room); // zijn skin is weer vrij
     console.log(`Speler #${ws.playerId} verliet ${ws.code}`);
   }
 }

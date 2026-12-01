@@ -29,7 +29,7 @@ Korte minigames (30-60 sec) achter elkaar, punten na elke game, podium aan het e
 ```
 
 - **Server** (`server/`): Node.js met `express` + `ws`. Serveert de controller-pagina, maakt kamers met een 4-letter code, stuurt berichten door. Maakt ook de QR-code (`/qr.png?room=CODE`). Doet zelf géén game-logica.
-- **Controller** (`server/public/controller.html`): één HTML-bestand, **liggend** (landscape). Toont layouts (`wait`, `button`, `joystick`, `joystick2`, `buttons4`, `gyro`) die Unity kiest; Unity kan ook de tekst op de knoppen zetten. Rechtsboven staat je ping.
+- **Controller** (`server/public/controller.html`): één HTML-bestand, **liggend** (landscape). Toont layouts (`wait`, `skins`, `button`, `joystick`, `joystick2`, `buttons4`, `gyro`) die Unity kiest; Unity kan ook de tekst op de knoppen zetten. In de lobby kies je met `skins` je dier. Rechtsboven staat je ping.
 - **Unity** (`unity/MinigameMadness/`): de echte game. `PartyServer` praat met de server, `GameManager` regelt lobby → minigames → podium.
 
 **Waarom een server online?** Telefoons en PC hoeven **niet op hetzelfde wifi** te zitten: een telefoon op 4G/5G of een ander netwerk werkt ook, want iedereen praat met de server op internet (`wss://minigame-madness-06au.onrender.com`). Schoolwifi blokkeert vaak verkeer tussen apparaten, maar dit omzeilt dat.
@@ -75,9 +75,10 @@ unity/MinigameMadness/   Unity 6 project (6000.2.3f1)
   Assets/Scripts/Test/           PartyInputLogger, AutoTest
   Assets/Editor/ProjectSetup.cs  menu "Minigame Madness" (scenes maken, Windows build)
 art/
-  stijlgids.html         art style guide (palet, blobs, objecten, stijlregels) — open via een lokale server
+  stijlgids.html         art style guide (palet, dieren, objecten, stijlregels) — open via een lokale server
   tools/generate.js      maakt alle SVG's: `node art/tools/generate.js` (kleuren staan bovenin)
   svg/                   gegenereerde SVG's + palet.json (nog niet in Unity gebruikt)
+server/public/skins/     skin-plaatjes voor de telefoon (ook gemaakt door art/tools/generate.js, niet met de hand aanpassen)
 render.yaml              config om de server op Render te hosten
 CLAUDE.md                afspraken voor AI-assistenten (Claude) die aan dit project werken
 ```
@@ -189,21 +190,26 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 |---|---|---|
 | Unity → server | `{type:"host"}` | maak een kamer |
 | server → Unity | `{type:"room", code}` | kamercode |
-| telefoon → server | `{type:"join", code, name}` | meedoen |
-| server → telefoon | `{type:"welcome", id, name}` | je id (1-4, bepaalt je kleur) |
+| telefoon → server | `{type:"join", code, name, skin}` | meedoen; `skin` = vorige skin (onthouden), mag weg of -1 |
+| server → telefoon | `{type:"welcome", id, name, skin}` | je id (1-4, bepaalt je kleur) + je skin (gevraagde als die vrij is, anders eerste vrije) |
 | server → telefoon | `{type:"error", text}` | kamer vol / niet gevonden / host weg |
-| server → Unity | `{type:"join", id, name}` / `{type:"leave", id}` | speler komt/gaat |
+| server → Unity | `{type:"join", id, name, skin}` / `{type:"leave", id}` | speler komt/gaat |
+| telefoon → server | `{type:"skin", value}` | andere skin kiezen (0-7). Bezet? Dan `feedback` "Die skin is al bezet!" en Unity hoort niks |
+| server → Unity | `{type:"skin", id, skin}` | speler heeft een (vrije) andere skin gekozen |
+| server → telefoons | `{type:"skins", taken:[{id, skin}]}` | wie welke skin heeft (na join/leave/wissel), zodat bezette skins grijs worden |
 | telefoon/Unity → server | `{type:"leave"}` | ik stop (meteen opruimen, i.p.v. ~10 sec wachten op Render) |
 | telefoon → Unity | `{type:"input", action:"tap", value}` | knop. `value` 0 = grote knop / DASH / knop A, 1 = knop B (joystick2) |
 | telefoon → Unity | `{type:"input", action:"move", x, y}` | joystick, -1..1, y omhoog = +, ~20x/sec, 0,0 bij loslaten |
 | telefoon → Unity | `{type:"input", action:"choice", value}` | buttons4, 0-3 |
 | telefoon → Unity | `{type:"input", action:"tilt", x, y}` | gyro, -1..1 |
 | telefoon/Unity → server → terug | `{type:"ping", x}` → `{type:"pong", x}` | vertraging meten (x = eigen tijdstempel in ms), wordt niet doorgestuurd |
-| Unity → telefoon | `{type:"layout", layout, text}` | `wait` / `button` / `joystick` / `joystick2` / `buttons4` / `gyro`. `text` = knoptekst (bijv. `"SPRING"`, bij joystick2 `"SPRING|SLA"`), leeg = standaard |
+| Unity → telefoon | `{type:"layout", layout, text}` | `wait` / `skins` / `button` / `joystick` / `joystick2` / `buttons4` / `gyro`. `text` = knoptekst (bijv. `"SPRING"`, bij joystick2 `"SPRING|SLA"`), leeg = standaard |
 | Unity → telefoon | `{type:"vibrate", ms}` | trillen (werkt niet op iPhone) |
 | Unity → telefoon | `{type:"feedback", text}` | popup-tekst op de telefoon |
 
 `to` in een Unity-bericht: `0` = alle spelers, `1-4` = één speler. Spelerkleuren: 1 rood, 2 blauw, 3 groen, 4 geel (staan in `PlayerInfo.cs` én `controller.html`, houd ze gelijk).
+
+**Skins** (0-7): Vos, Panda, Kikker, Pinguïn, Kat, Beer, Uil, Haai. Elk dier heeft zijn eigen kleuren; de **sjaal** heeft de kleur van je plek. **De server zorgt dat elke skin per kamer maar door één speler gekozen is.** Volgorde staat in `PlayerInfo.SkinNames`, `SKINS` in `controller.html` en `SKIN_KEYS` in `art/tools/generate.js`: houd ze gelijk.
 
 ## Art vervangen
 
@@ -222,7 +228,7 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 - Server online op Render in Frankfurt (~21 ms per tik); Unity gebruikt die standaard → telefoons hoeven niet op hetzelfde wifi
 
 **Nog te doen / ideeën:**
-- Art: stijl staat in `art/` (gummy blobs); nog omzetten naar PNG-sprites en in Unity gebruiken
+- Art: stijl + 8 dieren staan in `art/`; nog omzetten naar PNG-sprites en in Unity gebruiken
 - Geluid en muziek
 - Testen op echte telefoons (vooral iPhone: trillen werkt daar niet, gyro vraagt toestemming)
 - Volgende minigames: Balance Bridge (gyro, nog geen gyro-game!), Odd One Out, Higher or Lower, Draw It Fast
@@ -231,6 +237,15 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 ## Changelog
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
+
+### 2026-12-01 — Skins: elke speler een eigen dier
+- **Waarom:** spelers wilden skins i.p.v. alleen kleuren, en niemand mag dezelfde hebben. Eerste versie (blobs met hoedjes) was te weinig verschil, dus het zijn nu echte dieren.
+- **8 dieren:** Vos, Panda, Kikker, Pinguïn, Kat, Beer, Uil, Haai. Elk met een eigen vorm (oren, snavel, vinnen, staart) en eigen kleuren. De spelerkleur (1 rood ... 4 geel) zit in een **sjaal**. 8 zodat de 4e speler nog uit 5 kan kiezen. Pinguïn en uil hebben een snavel, de haai een tandenbek, ook in alle 4 gezichten.
+- Karts en bumpers zijn nu zonder figuur (alleen spelerkleur); in Unity zet je het dier erin, anders waren het 32 karts.
+- **Server bewaakt uniek:** bij join krijg je de gevraagde skin als die vrij is (telefoon onthoudt je vorige), anders de eerste vrije. Nieuw bericht `skin` (wisselen), `skins` (wie heeft wat) en `skin`-veld in `join`/`welcome`. Waarom de server: die kent als enige alle telefoons, ook als Unity nog laadt; twee spelers die tegelijk dezelfde skin kiezen kan dus niet.
+- **Controller:** nieuwe layout `skins` (4x2 raster, jouw skin omlijnd, bezette skins grijs met kleur-stipje van de eigenaar).
+- **Unity:** lobby zet telefoons op `skins` i.p.v. `button` (tikken om te wiebelen is vervangen door skin kiezen; bij wisselen wiebelt je blokje). Zodra het spel start krijgen telefoons een andere layout, dus wisselen kan alleen in de lobby. `PlayerInfo.skin` + `SkinName`, skinnaam staat onder je naam in de lobby. Art zelf zit nog niet in Unity.
+- Tests: `npm test` checkt nu ook unieke skins, weigeren, tegelijk kiezen en join met bezette skin. Bots (`fake-phones.js`) wisselen in de lobby af en toe van skin. Unity is niet gecompileerd (geen Unity op deze laptop): even checken bij openen.
 
 ### 2026-12-01 — 3 actie-games (race, parkour, vechten) + potje vooral actie
 - **Waarom:** de games voelden te rustig (veel tikken/nadenken). Wens: meer actief, zoals race-, parkour- en vechtgames; denkspelletjes mogen blijven maar minder vaak.
@@ -248,7 +263,7 @@ Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom**
 ### 2026-12-01 — Art style: gummy blobs (stijlgids + SVG's)
 - **Waarom:** eerste stap naar echte art. Eerst een stijl afspreken en laten zien, pas daarna in Unity zetten.
 - Nieuwe map `art/`: `stijlgids.html` met palet, stijlregels en alle tekeningen. Bekijken: `python -m http.server 5517 --directory art` en dan `http://localhost:5517/stijlgids.html`.
-- Stijl: ronde **gummy-blobs** met grote ogen, dikke donkerpaarse outline (`#1E1433`, nooit zwart), één hard schaduwvlak, glimmertje linksboven, donkerpaarse achtergrond met confetti. Font-voorstel: Fredoka.
+- Stijl (eerste versie, nu vervangen door dieren): ronde **gummy-blobs** met grote ogen, dikke donkerpaarse outline (`#1E1433`, nooit zwart), één hard schaduwvlak, glimmertje linksboven, donkerpaarse achtergrond met confetti. Font-voorstel: Fredoka.
 - 4 spelers (zelfde kleuren als `PlayerInfo.cs`) × 4 gezichten: normaal, blij, geschrokken, verdrietig. Elke blob heeft een eigen "hoofddingetje" (plukje / antennes / blaadje / oortjes), zodat je ze ook zonder kleur herkent (kleurenblind).
 - Objecten: karts (Tap Race), bumperballen + arena (Bumper Arena), finish-strook, podium, achtergrond 1920x1080.
 - Alles wordt gemaakt door `art/tools/generate.js` (geen losse tekenbestanden), zodat kleuren op één plek staan. Nog geen art voor de 5 nieuwe minigames. **Nog niet gekoppeld aan Unity**: `Art.cs` gebruikt nog vierkantjes/rondjes.

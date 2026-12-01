@@ -46,6 +46,19 @@ async function check(voorwaarde, tekst) {
   await check(() => phones[4].inbox[0]?.type === "error", "5e speler wordt geweigerd");
   await check(() => host.inbox.filter((m) => m.type === "join").length === 4, "host ziet 4 joins");
 
+  // Skins: iedereen krijgt een andere skin, en een bezette skin kun je niet kiezen
+  const skinVan = (p) => p.inbox.find((m) => m.type === "welcome").skin;
+  await check(() => new Set(phones.slice(0, 4).map(skinVan)).size === 4, "4 spelers krijgen elk een andere skin");
+  await check(() => host.inbox.filter((m) => m.type === "join").every((m) => typeof m.skin === "number"), "host krijgt skin bij join");
+  send(phones[1], { type: "skin", value: skinVan(phones[0]) }); // skin van speler 1 proberen
+  await check(() => phones[1].inbox.some((m) => m.type === "feedback" && /bezet/.test(m.text)), "bezette skin wordt geweigerd");
+  await check(() => !host.inbox.some((m) => m.type === "skin"), "...en Unity hoort er niks van");
+  send(phones[1], { type: "skin", value: 7 });
+  send(phones[2], { type: "skin", value: 7 }); // tegelijk dezelfde skin: maar één mag hem hebben
+  await check(() => host.inbox.some((m) => m.type === "skin" && m.id === 2 && m.skin === 7), "vrije skin kiezen werkt (host krijgt skin-bericht)");
+  await check(() => phones[2].inbox.some((m) => m.type === "feedback" && /bezet/.test(m.text)), "tweede speler krijgt dezelfde skin niet");
+  await check(() => phones[0].inbox.some((m) => m.type === "skins" && m.taken.some((t) => t.id === 2 && t.skin === 7)), "alle telefoons zien wie welke skin heeft");
+
   send(phones[1], { type: "ping", x: 123 });
   await check(() => phones[1].inbox.some((m) => m.type === "pong" && m.x === 123), "ping krijgt meteen pong terug");
   await check(() => !host.inbox.some((m) => m.type === "ping"), "...en ping gaat niet naar Unity");
@@ -73,6 +86,9 @@ async function check(voorwaarde, tekst) {
   const nieuw = await client();
   send(nieuw, { type: "join", code, name: "Nieuw" });
   await check(() => nieuw.inbox[0]?.id === 1, "vrijgekomen plek (id 1) wordt hergebruikt");
+  const nieuw2 = await client();
+  send(nieuw2, { type: "join", code, name: "Nieuw2", skin: 7 }); // 7 is van speler 2: mag niet
+  await check(() => nieuw2.inbox[0]?.type === "welcome" && nieuw2.inbox[0].skin !== 7, "join met bezette skin krijgt een andere");
 
   send(host, { type: "leave" }); // zoals Unity doet bij afsluiten
   host.close();

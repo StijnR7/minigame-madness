@@ -44,6 +44,12 @@
   .grid4 .rowname { font-weight: 700; font-size: 18px; }
   .grid4 img { width: 100%; max-width: 170px; display: block; margin: 0 auto; transition: transform .2s cubic-bezier(.3,1.8,.5,1); }
   .grid4 img:hover { transform: scale(1.12) rotate(-4deg); }
+  .skins { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .skin { background: rgba(255,255,255,.05); border-radius: 20px; padding: 10px; text-align: center; }
+  .skin .big { width: 120px; display: block; margin: 0 auto; }
+  .skin .name { font-weight: 700; font-size: 20px; margin: 2px 0 6px; }
+  .skin .mini { display: flex; justify-content: center; gap: 2px; }
+  .skin .mini img { width: 44px; }
   .props { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
   .prop { text-align: center; }
   .prop img { width: 100%; max-height: 200px; object-fit: contain; }
@@ -76,12 +82,12 @@
 <body>
 <main>
   <h1><span>Mini</span><span>game</span> <span>Mad</span><span>ness</span></h1>
-  <p class="sub">Art style guide: gummy blobs, dikke outlines, snoepkleuren.</p>
+  <p class="sub">Art style guide: ronde cartoondieren, dikke outlines, snoepkleuren.</p>
   <div class="hero">
-    <img class="bounce" src="svg/blob_rood_blij.svg" alt="rode blob">
-    <img class="bounce" src="svg/blob_blauw_blij.svg" alt="blauwe blob">
-    <img class="bounce" src="svg/blob_groen_blij.svg" alt="groene blob">
-    <img class="bounce" src="svg/blob_geel_blij.svg" alt="gele blob">
+    <img class="bounce" src="svg/skin_vos_rood_blij.svg" alt="vos">
+    <img class="bounce" src="svg/skin_panda_blauw_blij.svg" alt="panda">
+    <img class="bounce" src="svg/skin_uil_groen_blij.svg" alt="uil">
+    <img class="bounce" src="svg/skin_haai_geel_blij.svg" alt="haai">
   </div>
 
   <h2>Kleurenpalet <small>uit art/svg/palet.json</small></h2>
@@ -89,8 +95,13 @@
   <div class="swatches" id="players"></div>
   <div class="swatches" id="accents" style="margin-top:14px"></div>
 
-  <h2>De spelers <small>4 blobs × 4 gezichten</small></h2>
-  <p>Elke blob heeft een eigen “hoofddingetje” (plukje, antennes, blaadje, oortjes), zodat je spelers ook zonder kleur uit elkaar houdt (handig voor kleurenblinden).</p>
+  <h2>Skins <small>8 dieren × 4 spelerkleuren</small></h2>
+  <p>Elk dier heeft zijn eigen kleuren; de <b>sjaal</b> heeft de kleur van je plek (1 rood, 2 blauw, 3 groen, 4 geel). Elke speler kiest op zijn telefoon een <b>eigen</b> skin: een skin die al gekozen is kan niemand anders nemen. Zo herken je spelers ook zonder kleur (handig voor kleurenblinden).</p>
+  <div class="card">
+    <div class="skins" id="skins"></div>
+  </div>
+
+  <h2>Gezichten <small>4 standjes, voor elke skin</small></h2>
   <div class="card">
     <div class="grid4" id="blobs"></div>
   </div>
@@ -112,11 +123,11 @@
   <div class="rules">
     <div class="card rule"><div class="ico">✏️</div><h3>Dikke outline</h3><p>Altijd <b>#1E1433</b> (donkerpaars, nooit puur zwart). 8px op 256px groot, ronde hoeken.</p></div>
     <div class="card rule"><div class="ico">🌗</div><h3>Eén schaduwvlak</h3><p>Donkere kleur onderaan rechts, harde rand, geen verloop. Licht komt van linksboven.</p></div>
-    <div class="card rule"><div class="ico">✨</div><h3>Glimmertje</h3><p>Wit ovaaltje + stipje linksboven (65% dekking). Maakt alles “gummy”.</p></div>
-    <div class="card rule"><div class="ico">⚪</div><h3>Rond, geen hoeken</h3><p>Geen scherpe punten. Alles is opgeblazen en een beetje dik.</p></div>
+    <div class="card rule"><div class="ico">✨</div><h3>Glimmertje</h3><p>Wit ovaaltje + stipje linksboven (65% dekking). Maakt alles glanzend en zacht.</p></div>
+    <div class="card rule"><div class="ico">⚪</div><h3>Rond, geen hoeken</h3><p>Geen scherpe punten. Alle dieren zijn rond en een beetje dik (boonvormig lijf).</p></div>
     <div class="card rule"><div class="ico">👀</div><h3>Grote ogen</h3><p>Witte ogen met outline, pupil iets naar rechtsonder, wit lichtpuntje. Roze blosjes.</p></div>
     <div class="card rule"><div class="ico">🎉</div><h3>Donkere achtergrond</h3><p>Paars + confetti op lage dekking, zodat de felle spelerkleuren eruit springen.</p></div>
-    <div class="card rule"><div class="ico">🍮</div><h3>Squash &amp; stretch</h3><p>In Unity: blob plat bij landen, lang bij springen (zie de stuiterende blobs bovenaan).</p></div>
+    <div class="card rule"><div class="ico">🍮</div><h3>Squash &amp; stretch</h3><p>In Unity: dier plat bij landen, lang bij springen (zie de stuiterende dieren bovenaan).</p></div>
     <div class="card rule"><div class="ico">🔤</div><h3>Font</h3><p>Voorstel: <b>Fredoka</b> (Google Fonts, gratis), rond en dik, met outline.</p></div>
   </div>
 </main>
@@ -141,13 +152,25 @@
     ac.insertAdjacentHTML("beforeend", `<div class="sw"><div class="chip"><div style="background:${c}"></div></div><div class="lbl"><b>${n}</b>${c}</div></div>`);
   }
   const moods = ["normaal", "blij", "geschrokken", "verdrietig"];
+  // Zelfde volgorde als SKIN_KEYS in art/tools/generate.js
+  const skins = ["vos", "panda", "kikker", "pinguin", "kat", "beer", "uil", "haai"];
+  const skinNamen = ["Vos", "Panda", "Kikker", "Pinguïn", "Kat", "Beer", "Uil", "Haai"];
+  const kleuren = Object.keys(players);
+  const sk = document.getElementById("skins");
+  skins.forEach((s, i) => {
+    const groot = kleuren[i % 4];
+    sk.insertAdjacentHTML("beforeend", `<div class="skin"><img class="big" src="svg/skin_${s}_${groot}_normaal.svg" alt="${s}">
+      <div class="name">${i}. ${skinNamen[i]}</div>
+      <div class="mini">${kleuren.map(k => `<img src="svg/skin_${s}_${k}_normaal.svg" alt="${s} ${k}">`).join("")}</div></div>`);
+  });
   const g = document.getElementById("blobs");
   g.insertAdjacentHTML("beforeend", `<div></div>` + moods.map(m => `<div class="head">${m}</div>`).join(""));
-  for (const n of Object.keys(players)) {
-    g.insertAdjacentHTML("beforeend", `<div class="rowname">${n}</div>` +
-      moods.map(m => `<img src="svg/blob_${n}_${m}.svg" alt="${n} ${m}">`).join(""));
-    document.getElementById("karts").insertAdjacentHTML("beforeend", `<img src="svg/kart_${n}.svg" alt="kart ${n}" style="width:min(150px, 40vw)">`);
-    document.getElementById("bumpers").insertAdjacentHTML("beforeend", `<img src="svg/bumper_${n}.svg" alt="bumper ${n}">`);
+  const voorbeeld = { rood: "vos", blauw: "pinguin", groen: "kikker", geel: "haai" };
+  for (const n of kleuren) {
+    g.insertAdjacentHTML("beforeend", `<div class="rowname">${voorbeeld[n]}</div>` +
+      moods.map(m => `<img src="svg/skin_${voorbeeld[n]}_${n}_${m}.svg" alt="${voorbeeld[n]} ${m}">`).join(""));
+    document.getElementById("karts").insertAdjacentHTML("beforeend", `<div style="position:relative;width:min(150px,40vw)"><img src="svg/skin_${skins[kleuren.indexOf(n)*2]}_${n}_blij.svg" alt="" style="position:absolute;width:52%;left:24%;top:-30%"><img src="svg/kart_${n}.svg" alt="kart ${n}" style="position:relative;width:100%"></div>`);
+    document.getElementById("bumpers").insertAdjacentHTML("beforeend", `<div style="position:relative;width:110px"><img src="svg/bumper_${n}.svg" alt="bumper ${n}" style="width:100%"><img src="svg/skin_${skins[kleuren.indexOf(n)*2+1]}_${n}_normaal.svg" alt="" style="position:absolute;width:62%;left:19%;top:16%"></div>`);
   }
 </script>
 </body>

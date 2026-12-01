@@ -21,6 +21,7 @@ public class PartyServer : MonoBehaviour
     public event Action<string> OnRoomCreated;    // kamercode
     public event Action<int, string> OnPlayerJoin; // id, naam
     public event Action<int> OnPlayerLeave;       // id
+    public event Action<int, int> OnPlayerSkin;   // id, skin (bij joinen én bij wisselen)
     public event Action<int, Msg> OnInput;        // id, bericht
     public event Action OnDisconnected;
 
@@ -101,6 +102,10 @@ public class PartyServer : MonoBehaviour
                 break;
             case "join":
                 OnPlayerJoin?.Invoke(m.id, m.name);
+                OnPlayerSkin?.Invoke(m.id, m.skin);
+                break;
+            case "skin":
+                OnPlayerSkin?.Invoke(m.id, m.skin);
                 break;
             case "leave":
                 OnPlayerLeave?.Invoke(m.id);

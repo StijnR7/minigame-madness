@@ -7,6 +7,7 @@ public class PlayerInfo
     public string name;
     public int score;
     public bool connected = true;
+    public int skin; // 0-7 (welk dier), de server zorgt dat elk dier maar 1x gekozen is
 
     public PlayerInfo(int id, string name)
     {
@@ -15,6 +16,10 @@ public class PlayerInfo
     }
 
     public Color Color => ColorFor(id);
+    public string SkinName => SkinNames[Mathf.Clamp(skin, 0, SkinNames.Length - 1)];
+
+    // Zelfde volgorde als SKINS in server/public/controller.html en art/tools/generate.js!
+    public static readonly string[] SkinNames = { "Vos", "Panda", "Kikker", "Pinguin", "Kat", "Beer", "Uil", "Haai" };
 
     // Zelfde kleuren als KLEUREN in server/public/controller.html!
     static readonly Color32[] colors =

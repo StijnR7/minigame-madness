@@ -4,31 +4,37 @@
       "id": 1,
       "base": "#FF4D5E",
       "shade": "#D62845",
-      "light": "#FF8A96",
-      "extra": "tuft"
+      "light": "#FF8A96"
     },
     "blauw": {
       "id": 2,
       "base": "#3D8BFF",
       "shade": "#1F5FD6",
-      "light": "#8CBBFF",
-      "extra": "antennes"
+      "light": "#8CBBFF"
     },
     "groen": {
       "id": 3,
       "base": "#34D07B",
       "shade": "#1A9E57",
-      "light": "#8BEDB4",
-      "extra": "blaadje"
+      "light": "#8BEDB4"
     },
     "geel": {
       "id": 4,
       "base": "#FFCC00",
       "shade": "#E59A00",
-      "light": "#FFE36E",
-      "extra": "oortjes"
+      "light": "#FFE36E"
     }
   },
+  "skins": [
+    "vos",
+    "panda",
+    "kikker",
+    "pinguin",
+    "kat",
+    "beer",
+    "uil",
+    "haai"
+  ],
   "kleuren": {
     "outline": "#1E1433",
     "bgDark": "#1B1033",
@@ -43,6 +49,8 @@
     "water": "#7FD8FF",
     "gold": "#FFD23F",
     "silver": "#C9D3E6",
-    "bronze": "#E08A4F"
+    "bronze": "#E08A4F",
+    "beak": "#FFA62B",
+    "dark": "#262338"
   }
 }
