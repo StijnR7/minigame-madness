@@ -285,6 +285,13 @@ Nog zonder echte art: speelvelden (racebaan, platforms, parkour-blokken, munten,
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
 
+### 2026-12-01 — Kart Race: nieuwe map "Slijmcircuit"
+- **Waarom:** ontwerp "Kart Race Map" (stijl 1B): bochtig circuit over het hele scherm i.p.v. het ovaal.
+- Middenlijn = het SVG-pad uit het ontwerp, omgezet naar punten (`BuildTrack`). Baan met donkere rand + schaduw, rood/witte stoeprand, asfalt `#3A3058`, gele stippellijn. 3 boost-pijlen, slijm (BLEH!, −55% snelheid) in de chicane en S-bocht, 2 draaiende stuitersterren die je terugkaatsen.
+- **Je kunt niet van de baan af:** kom je tegen de stoeprand, dan bots je terug (geen gras meer).
+- **Confetti** bij de finish na elk rondje (meer bij de laatste), en na je laatste rondje sta je **meteen stil**.
+- Stand per speler rechts in het midden als scheve labels.
+
 ### 2026-12-01 — Start-script: game + server met één dubbelklik
 - **Waarom:** opstarten was te veel stappen (server wakker maken, juiste .exe zoeken, eventueel eerst bouwen).
 - `Start Minigame Madness.bat`: maakt de Render-server wakker (`/health`, max ~90 sec), bouwt de game als `Builds/Windows/MinigameMadness.exe` nog niet bestaat, en start hem. `.gitattributes`: .bat-bestanden altijd met Windows-regeleindes (anders werkt `goto` niet goed). `build.log` staat in `.gitignore`.
