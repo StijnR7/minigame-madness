@@ -1,0 +1,48 @@
+{
+  "players": {
+    "rood": {
+      "id": 1,
+      "base": "#FF4D5E",
+      "shade": "#D62845",
+      "light": "#FF8A96",
+      "extra": "tuft"
+    },
+    "blauw": {
+      "id": 2,
+      "base": "#3D8BFF",
+      "shade": "#1F5FD6",
+      "light": "#8CBBFF",
+      "extra": "antennes"
+    },
+    "groen": {
+      "id": 3,
+      "base": "#34D07B",
+      "shade": "#1A9E57",
+      "light": "#8BEDB4",
+      "extra": "blaadje"
+    },
+    "geel": {
+      "id": 4,
+      "base": "#FFCC00",
+      "shade": "#E59A00",
+      "light": "#FFE36E",
+      "extra": "oortjes"
+    }
+  },
+  "kleuren": {
+    "outline": "#1E1433",
+    "bgDark": "#1B1033",
+    "bg": "#2A1B4D",
+    "bgLight": "#3D2A6B",
+    "pink": "#FF7AD9",
+    "cyan": "#4DE8FF",
+    "orange": "#FF9F1C",
+    "white": "#FFFFFF",
+    "blush": "#FF7AA8",
+    "tongue": "#FF6B8B",
+    "water": "#7FD8FF",
+    "gold": "#FFD23F",
+    "silver": "#C9D3E6",
+    "bronze": "#E08A4F"
+  }
+}

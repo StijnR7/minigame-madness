@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs><clipPath id="body1verdrietig"><path d="M128 44 C188 44 222 102 222 160 C222 204 184 224 128 224 C72 224 34 204 34 160 C34 102 68 44 128 44 Z"/></clipPath></defs>
+  <ellipse cx="128" cy="232" rx="82" ry="12" fill="#000" opacity="0.25"/>
+  <path d="M104 56 Q96 22 116 12 Q114 34 128 48 Q128 14 152 8 Q140 32 150 56 Z" fill="#FF4D5E" stroke="#1E1433" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M128 44 C188 44 222 102 222 160 C222 204 184 224 128 224 C72 224 34 204 34 160 C34 102 68 44 128 44 Z" fill="#FF4D5E"/>
+  <g clip-path="url(#body1verdrietig)">
+    <ellipse cx="160" cy="236" rx="128" ry="70" fill="#D62845"/>
+    <ellipse cx="86" cy="86" rx="24" ry="14" transform="rotate(-35 86 86)" fill="#FFFFFF" opacity="0.65"/>
+    <circle cx="112" cy="68" r="6" fill="#FFFFFF" opacity="0.65"/>
+  </g>
+  <path d="M128 44 C188 44 222 102 222 160 C222 204 184 224 128 224 C72 224 34 204 34 160 C34 102 68 44 128 44 Z" fill="none" stroke="#1E1433" stroke-width="8" stroke-linejoin="round"/>
+  <ellipse cx="78" cy="152" rx="13" ry="8" fill="#FF7AA8" opacity="0.6"/>
+  <ellipse cx="178" cy="152" rx="13" ry="8" fill="#FF7AA8" opacity="0.6"/>
+  <ellipse cx="100" cy="124" rx="17" ry="22" fill="#FFFFFF" stroke="#1E1433" stroke-width="5"/>
+  <circle cx="103" cy="131" r="10" fill="#1E1433"/>
+  <circle cx="100" cy="127" r="4" fill="#FFFFFF"/>
+  <clipPath id="lidL1"><ellipse cx="100" cy="124" rx="17" ry="22"/></clipPath>
+  <g clip-path="url(#lidL1)">
+    <polygon points="78,122 122,108 122,84 78,84" fill="#FF4D5E"/>
+  </g>
+  <ellipse cx="100" cy="124" rx="17" ry="22" fill="none" stroke="#1E1433" stroke-width="5"/>
+  <line x1="82" y1="121.4" x2="118" y2="110.6" stroke="#1E1433" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="156" cy="124" rx="17" ry="22" fill="#FFFFFF" stroke="#1E1433" stroke-width="5"/>
+  <circle cx="159" cy="131" r="10" fill="#1E1433"/>
+  <circle cx="156" cy="127" r="4" fill="#FFFFFF"/>
+  <clipPath id="lidR1"><ellipse cx="156" cy="124" rx="17" ry="22"/></clipPath>
+  <g clip-path="url(#lidR1)">
+    <polygon points="178,122 134,108 134,84 178,84" fill="#FF4D5E"/>
+  </g>
+  <ellipse cx="156" cy="124" rx="17" ry="22" fill="none" stroke="#1E1433" stroke-width="5"/>
+  <line x1="174" y1="121.4" x2="138" y2="110.6" stroke="#1E1433" stroke-width="5" stroke-linecap="round"/>
+  <path d="M112 174 Q128 160 144 174" fill="none" stroke="#1E1433" stroke-width="7" stroke-linecap="round"/>
+  
+  <path transform="translate(84 162) scale(0.8)" d="M0 -18 C8 -6 12 2 12 8 A12 12 0 0 1 -12 8 C-12 2 -8 -6 0 -18 Z" fill="#7FD8FF" stroke="#1E1433" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="80.8" cy="166.8" r="2.4000000000000004" fill="#FFFFFF"/>
+</svg>

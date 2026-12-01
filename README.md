@@ -71,6 +71,10 @@ unity/MinigameMadness/   Unity 6 project (6000.2.3f1)
   Assets/Scripts/Minigames/      8 minigames (zie "Minigames" hieronder)
   Assets/Scripts/Test/           PartyInputLogger, AutoTest
   Assets/Editor/ProjectSetup.cs  menu "Minigame Madness" (scenes maken, Windows build)
+art/
+  stijlgids.html         art style guide (palet, blobs, objecten, stijlregels) — open via een lokale server
+  tools/generate.js      maakt alle SVG's: `node art/tools/generate.js` (kleuren staan bovenin)
+  svg/                   gegenereerde SVG's + palet.json (nog niet in Unity gebruikt)
 render.yaml              config om de server op Render te hosten
 CLAUDE.md                afspraken voor AI-assistenten (Claude) die aan dit project werken
 ```
@@ -214,7 +218,8 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 
 **Nog te doen / ideeën:**
 - **Vertraging:** Render-server opnieuw aanmaken in regio **Frankfurt** (zie "Vertraging"); nu ~165 ms per tik, in Frankfurt naar verwachting ~20-30 ms
-- Echte art, models, geluid en muziek
+- Art: stijl staat in `art/` (gummy blobs); nog omzetten naar PNG-sprites en in Unity gebruiken
+- Geluid en muziek
 - Testen op echte telefoons (vooral iPhone: trillen werkt daar niet, gyro vraagt toestemming)
 - Volgende minigames: Balance Bridge (gyro, nog geen gyro-game!), Odd One Out, Higher or Lower, Draw It Fast
 - Als de server wegvalt tijdens een potje, moeten spelers opnieuw scannen (nieuwe kamercode)
@@ -222,6 +227,14 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 ## Changelog
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
+
+### 2026-12-01 — Art style: gummy blobs (stijlgids + SVG's)
+- **Waarom:** eerste stap naar echte art. Eerst een stijl afspreken en laten zien, pas daarna in Unity zetten.
+- Nieuwe map `art/`: `stijlgids.html` met palet, stijlregels en alle tekeningen. Bekijken: `python -m http.server 5517 --directory art` en dan `http://localhost:5517/stijlgids.html`.
+- Stijl: ronde **gummy-blobs** met grote ogen, dikke donkerpaarse outline (`#1E1433`, nooit zwart), één hard schaduwvlak, glimmertje linksboven, donkerpaarse achtergrond met confetti. Font-voorstel: Fredoka.
+- 4 spelers (zelfde kleuren als `PlayerInfo.cs`) × 4 gezichten: normaal, blij, geschrokken, verdrietig. Elke blob heeft een eigen "hoofddingetje" (plukje / antennes / blaadje / oortjes), zodat je ze ook zonder kleur herkent (kleurenblind).
+- Objecten: karts (Tap Race), bumperballen + arena (Bumper Arena), finish-strook, podium, achtergrond 1920x1080.
+- Alles wordt gemaakt door `art/tools/generate.js` (geen losse tekenbestanden), zodat kleuren op één plek staan. Nog geen art voor de 5 nieuwe minigames. **Nog niet gekoppeld aan Unity**: `Art.cs` gebruikt nog vierkantjes/rondjes.
 
 ### 2026-12-01 — Liggende controller, minder vertraging, 5 nieuwe minigames
 - **Controller liggend** (landscape): alle layouts opnieuw ingedeeld (joystick links + DASH rechts zoals een gamepad, 4 knoppen 2x2). Android: volledig scherm + liggend vastzetten bij MEEDOEN. iPhone kan dat niet; daar verschijnt "Draai je telefoon" zolang hij rechtop staat. Gyro rekent nu om voor liggend (nog niet getest op een echte telefoon).
