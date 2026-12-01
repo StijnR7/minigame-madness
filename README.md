@@ -95,6 +95,13 @@ CLAUDE.md                afspraken voor AI-assistenten (Claude) die aan dit proj
 
 ## Snel spelen
 
+**Zonder Unity:** download de nieuwste `MinigameMadness-Windows.zip` bij [Releases](https://github.com/StijnR7/minigame-madness/releases), pak uit en dubbelklik `MinigameMadness.exe`.
+
+**Nieuwe release maken** (na een update): bouw de game (`Start Minigame Madness.bat` of menu *Build Windows*), zip de map `unity/MinigameMadness/Builds/Windows` en zet hem online met
+`gh release create v0.X MinigameMadness-Windows.zip --title "..." --notes "..."`. De .exe staat bewust niet in de repo zelf (te groot, en `Builds/` staat in `.gitignore`).
+
+**Met de code (voor het team):**
+
 Dubbelklik op **`Start Minigame Madness.bat`** (in de hoofdmap van de repo). Dat:
 1. maakt de online server wakker (wacht tot hij reageert),
 2. bouwt de game als hij nog niet gebouwd is (eenmalig, een paar minuten; Unity 6000.2.3f1 moet geïnstalleerd zijn),
@@ -286,6 +293,10 @@ Nog zonder echte art: speelvelden (racebaan, platforms, parkour-blokken, munten,
 ## Changelog
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
+
+### 2026-12-01 — Release v0.1: speelbare .exe op GitHub
+- **Waarom:** de game spelen zonder Unity te installeren.
+- GitHub Release `v0.1` met `MinigameMadness-Windows.zip` (de Windows-build + `LEES MIJ.txt`). Niet in de repo zelf, want builds zijn groot en horen niet in git.
 
 ### 2026-12-01 — Nieuwe looks voor 9 minigames + Parkour-map "Daken-sprint"
 - **Waarom:** ontwerpen uit Claude Design (Minigames.dc.html, Parkour Run Map.dc.html), stijl 1B.
