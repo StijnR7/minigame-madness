@@ -1,0 +1,50 @@
+// Nep-telefoons om Unity te testen zonder echte telefoons.
+//   node test/fake-phones.js [aantal] [poort]
+// Start zelf een server, wacht tot Unity een kamer maakt, en laat dan 'aantal' (standaard 3)
+// nep-spelers joinen die random input sturen passend bij de layout die Unity kiest.
+// Unity starten met:  -server ws://localhost:<poort>  (eventueel met -autostart)
+const { spawn } = require("child_process");
+const path = require("path");
+const WebSocket = require("ws");
+
+const COUNT = Number(process.argv[2]) || 3;
+const PORT = Number(process.argv[3]) || 3998;
+const NAMES = ["Bot Anna", "Bot Bram", "Bot Cem", "Bot Dewi"];
+
+const server = spawn(process.execPath, [path.join(__dirname, "..", "server.js")], { env: { ...process.env, PORT } });
+server.stdout.on("data", (d) => {
+  const text = d.toString();
+  process.stdout.write("[server] " + text);
+  const m = text.match(/Kamer ([A-Z]{4}) gemaakt/);
+  if (m) for (let i = 0; i < COUNT; i++) setTimeout(() => phone(m[1], NAMES[i]), 500 + i * 300);
+  if (/Kamer [A-Z]{4} opgeruimd/.test(text)) {
+    console.log("Unity is weg, klaar.");
+    server.kill();
+    process.exit(0);
+  }
+});
+console.log(`Wacht op Unity op ws://localhost:${PORT} ...`);
+
+function phone(code, name) {
+  const ws = new WebSocket(`ws://localhost:${PORT}`);
+  let layout = "wait";
+  const send = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o));
+  ws.on("open", () => send({ type: "join", code, name }));
+  ws.on("message", (d) => {
+    const msg = JSON.parse(d);
+    if (msg.type === "layout") layout = msg.layout;
+    if (msg.type === "feedback") console.log(`  ${name} ziet: ${msg.text.replace(/\n/g, " ")}`);
+    if (msg.type === "error") console.log(`  ${name} error: ${msg.text}`);
+  });
+  // Elke bot heeft een eigen tempo, zodat er een winnaar is
+  const speed = 0.3 + Math.random() * 0.5;
+  setInterval(() => {
+    if (layout === "button" && Math.random() < speed) send({ type: "input", action: "tap" });
+    if (layout === "joystick") {
+      const a = Math.random() * Math.PI * 2;
+      send({ type: "input", action: "move", x: +Math.cos(a).toFixed(2), y: +Math.sin(a).toFixed(2) });
+      if (Math.random() < 0.1) send({ type: "input", action: "tap" });
+    }
+    if (layout === "buttons4" && Math.random() < 0.05) send({ type: "input", action: "choice", value: Math.floor(Math.random() * 4) });
+  }, 100);
+}

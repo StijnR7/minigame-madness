@@ -1,0 +1,26 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Unity (alleen Assets, Packages en ProjectSettings horen in git)
+unity/*/[Ll]ibrary/
+unity/*/[Tt]emp/
+unity/*/[Oo]bj/
+unity/*/[Bb]uild/
+unity/*/[Bb]uilds/
+unity/*/[Ll]ogs/
+unity/*/[Uu]ser[Ss]ettings/
+unity/*/MemoryCaptures/
+unity/*/*.csproj
+unity/*/*.sln
+unity/*/*.slnx
+unity/*/.vs/
+unity/*/.vscode/
+unity/*/.idea/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+
+# Lokale Claude-instellingen (persoonlijk)
+.claude/settings.local.json

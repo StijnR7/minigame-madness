@@ -1,0 +1,11 @@
+# Render "Blueprint": hiermee zet Render de server automatisch goed neer.
+# Render > New > Blueprint > kies deze repo.
+services:
+  - type: web
+    name: minigame-madness
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health

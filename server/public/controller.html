@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<!-- user-scalable=no: geen per ongeluk inzoomen tijdens het spelen -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#111118">
+<title>Minigame Madness</title>
+<style>
+  :root { --kleur: #888; --bg: #111118; --paneel: #1d1d28; --tekst: #f2f2f7; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%; overflow: hidden; background: var(--bg); color: var(--tekst);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* Geen scroll, geen zoom-gebaren, geen tekst selecteren */
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    overscroll-behavior: none;
+  }
+  .scherm { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 20px; padding-top: max(20px, env(safe-area-inset-top)); }
+  .scherm.actief { display: flex; }
+  h1 { font-size: 32px; text-align: center; }
+  p { font-size: 18px; text-align: center; opacity: .8; }
+
+  /* Bovenbalk met naam in jouw kleur */
+  #balk { position: fixed; top: 0; left: 0; right: 0; height: 44px; display: none; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; background: var(--kleur); color: #000; z-index: 10; padding-top: env(safe-area-inset-top); }
+  #balk.zichtbaar { display: flex; }
+
+  /* Join-scherm */
+  input, .knop { font: inherit; font-size: 22px; border-radius: 14px; border: none; width: 100%; max-width: 340px; padding: 16px; }
+  input { background: var(--paneel); color: var(--tekst); text-align: center; outline: 2px solid #333; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
+  .knop { background: #ffcc00; color: #000; font-weight: 800; cursor: pointer; }
+  .knop:active { transform: scale(.96); }
+  #foutmelding { color: #ff5566; min-height: 24px; }
+
+  /* Layout: één grote knop */
+  #grote-knop { width: min(75vw, 60vh); aspect-ratio: 1; border-radius: 50%; background: var(--kleur); border: none; font-size: 48px; font-weight: 900; color: #000; box-shadow: 0 12px 0 rgba(0,0,0,.45); transition: transform .05s; }
+  #grote-knop.in { transform: translateY(10px) scale(.95); box-shadow: 0 2px 0 rgba(0,0,0,.45); }
+
+  /* Layout: joystick + dash */
+  #scherm-joystick { flex-direction: row; justify-content: space-around; }
+  #stick-vlak { width: min(60vw, 60vh); aspect-ratio: 1; border-radius: 50%; background: var(--paneel); border: 4px solid #333; position: relative; }
+  #stick-knop { width: 40%; aspect-ratio: 1; border-radius: 50%; background: var(--kleur); position: absolute; left: 30%; top: 30%; pointer-events: none; }
+  #dash-knop { width: min(30vw, 30vh); aspect-ratio: 1; border-radius: 50%; background: #ffcc00; border: none; font-size: 22px; font-weight: 900; color: #000; }
+  #dash-knop.in { transform: scale(.9); }
+  @media (orientation: portrait) { #scherm-joystick { flex-direction: column; } }
+
+  /* Layout: 4 knoppen */
+  #vier { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; max-width: 500px; height: 70vh; }
+  #vier button { border: none; border-radius: 20px; font-size: 40px; font-weight: 900; color: #000; }
+  #vier button.in { transform: scale(.94); filter: brightness(1.3); }
+
+  /* Layout: gyro */
+  #gyro-bol { width: 60px; height: 60px; border-radius: 50%; background: var(--kleur); position: relative; }
+  #gyro-vlak { width: min(70vw, 50vh); aspect-ratio: 1; border-radius: 50%; background: var(--paneel); display: flex; align-items: center; justify-content: center; }
+
+  /* Feedback popup (bijv. "+150!") */
+  #feedback { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(0); font-size: 44px; font-weight: 900; text-align: center; pointer-events: none; z-index: 20; text-shadow: 0 4px 0 #000; white-space: pre-line; width: 90vw; }
+  #feedback.toon { animation: pop 1.6s ease-out forwards; }
+  @keyframes pop {
+    0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+    15% { transform: translate(-50%, -50%) scale(1.25); }
+    25% { transform: translate(-50%, -50%) scale(1); }
+    80% { opacity: 1; }
+    100% { transform: translate(-50%, -70%) scale(1); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="balk"></div>
+<div id="feedback"></div>
+
+<!-- Join -->
+<div class="scherm actief" id="scherm-join">
+  <h1>🎮 Minigame Madness</h1>
+  <p id="kamer-tekst">Kamer: ????</p>
+  <input id="naam" maxlength="12" placeholder="Jouw naam" autocomplete="off">
+  <input id="code" maxlength="4" placeholder="Kamercode" autocomplete="off" style="display:none; text-transform:uppercase">
+  <button class="knop" id="join-knop">MEEDOEN</button>
+  <p id="foutmelding"></p>
+</div>
+
+<!-- Wachten -->
+<div class="scherm" id="scherm-wait">
+  <h1>👀</h1>
+  <h1>Kijk naar het grote scherm!</h1>
+</div>
+
+<!-- Eén knop -->
+<div class="scherm" id="scherm-button">
+  <button id="grote-knop">TAP!</button>
+</div>
+
+<!-- Joystick + dash -->
+<div class="scherm" id="scherm-joystick">
+  <div id="stick-vlak"><div id="stick-knop"></div></div>
+  <button id="dash-knop">DASH</button>
+</div>
+
+<!-- 4 knoppen -->
+<div class="scherm" id="scherm-buttons4">
+  <div id="vier">
+    <button data-v="0" style="background:#ff4d5e">▲</button>
+    <button data-v="1" style="background:#3d8bff">◆</button>
+    <button data-v="2" style="background:#34d07b">●</button>
+    <button data-v="3" style="background:#ffcc00">■</button>
+  </div>
+</div>
+
+<!-- Gyro -->
+<div class="scherm" id="scherm-gyro">
+  <div id="gyro-vlak"><div id="gyro-bol"></div></div>
+  <button class="knop" id="gyro-toestemming" style="display:none">Kantelen aanzetten</button>
+  <p>Kantel je telefoon!</p>
+</div>
+
+<!-- Verbinding kwijt -->
+<div class="scherm" id="scherm-fout">
+  <h1>😵</h1>
+  <h1 id="fout-tekst">Verbinding kwijt</h1>
+  <button class="knop" id="opnieuw-knop">Opnieuw verbinden</button>
+</div>
+
+<script>
+// Spelerkleuren (id 1-4). Zelfde kleuren als in Unity (PlayerInfo.cs)!
+const KLEUREN = ["#888", "#ff4d5e", "#3d8bff", "#34d07b", "#ffcc00"];
+
+const params = new URLSearchParams(location.search);
+let kamer = (params.get("room") || "").toUpperCase();
+let ws = null;
+let mijnId = 0;
+let huidigeLayout = "wait";
+
+const $ = (id) => document.getElementById(id);
+
+// Naam onthouden zodat je na een refresh niet opnieuw hoeft te typen
+try { $("naam").value = localStorage.getItem("mm-naam") || ""; } catch {}
+if (kamer) $("kamer-tekst").textContent = "Kamer: " + kamer;
+else { $("kamer-tekst").textContent = "Vul de kamercode in"; $("code").style.display = ""; }
+
+function toonScherm(naam) {
+  document.querySelectorAll(".scherm").forEach((s) => s.classList.remove("actief"));
+  $("scherm-" + naam).classList.add("actief");
+}
+
+function stuur(obj) {
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+}
+
+function tril(ms) {
+  if (navigator.vibrate) navigator.vibrate(ms);
+}
+
+// ---------- Verbinden ----------
+function verbind() {
+  const naam = $("naam").value.trim();
+  if (!kamer) kamer = $("code").value.trim().toUpperCase();
+  if (!naam) return ($("foutmelding").textContent = "Vul een naam in");
+  if (kamer.length !== 4) return ($("foutmelding").textContent = "Kamercode is 4 letters");
+  try { localStorage.setItem("mm-naam", naam); } catch {}
+
+  $("foutmelding").textContent = "Verbinden...";
+  ws = new WebSocket(location.origin.replace(/^http/, "ws"));
+  ws.onopen = () => stuur({ type: "join", code: kamer, name: naam });
+  ws.onmessage = (e) => verwerk(JSON.parse(e.data));
+  ws.onclose = () => {
+    if (mijnId) { $("fout-tekst").textContent = "Verbinding kwijt"; toonScherm("fout"); }
+    mijnId = 0;
+  };
+  vraagWakeLock();
+}
+
+function verwerk(msg) {
+  switch (msg.type) {
+    case "welcome":
+      mijnId = msg.id;
+      document.documentElement.style.setProperty("--kleur", KLEUREN[mijnId]);
+      $("balk").textContent = msg.name;
+      $("balk").classList.add("zichtbaar");
+      tril(100);
+      zetLayout("wait");
+      break;
+    case "error":
+      $("foutmelding").textContent = msg.text;
+      $("fout-tekst").textContent = msg.text;
+      if (mijnId) toonScherm("fout");
+      break;
+    case "layout":
+      zetLayout(msg.layout);
+      break;
+    case "vibrate":
+      tril(msg.ms || 100);
+      break;
+    case "feedback":
+      toonFeedback(msg.text);
+      break;
+  }
+}
+
+function zetLayout(layout) {
+  if (!$("scherm-" + layout)) layout = "wait"; // onbekende layout -> wachtscherm
+  huidigeLayout = layout;
+  toonScherm(layout);
+  if (layout === "gyro") startGyro();
+}
+
+function toonFeedback(tekst) {
+  const el = $("feedback");
+  el.textContent = tekst;
+  el.classList.remove("toon");
+  void el.offsetWidth; // trucje om de CSS-animatie opnieuw te starten
+  el.classList.add("toon");
+}
+
+$("join-knop").addEventListener("click", verbind);
+$("naam").addEventListener("keydown", (e) => e.key === "Enter" && verbind());
+$("opnieuw-knop").addEventListener("click", () => { toonScherm("join"); verbind(); });
+
+// Scherm aan houden tijdens het spelen (werkt niet in elke browser)
+async function vraagWakeLock() {
+  try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch {}
+}
+document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && mijnId && vraagWakeLock());
+
+// ---------- Layout: grote knop ----------
+// pointerdown i.p.v. click: reageert meteen (belangrijk voor Quick Draw)
+const groteKnop = $("grote-knop");
+groteKnop.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  stuur({ type: "input", action: "tap" });
+  groteKnop.classList.add("in");
+  tril(15);
+});
+["pointerup", "pointercancel", "pointerleave"].forEach((t) => groteKnop.addEventListener(t, () => groteKnop.classList.remove("in")));
+
+// ---------- Layout: joystick ----------
+const vlak = $("stick-vlak");
+const stickKnop = $("stick-knop");
+let stickX = 0, stickY = 0, stickPointer = null, laatsteStuur = 0;
+
+function stickUpdate(e) {
+  const r = vlak.getBoundingClientRect();
+  const straal = r.width / 2;
+  let dx = (e.clientX - (r.left + straal)) / straal;
+  let dy = (e.clientY - (r.top + straal)) / straal;
+  const lengte = Math.hypot(dx, dy);
+  if (lengte > 1) { dx /= lengte; dy /= lengte; } // binnen de cirkel houden
+  stickX = dx;
+  stickY = -dy; // omhoog op het scherm = positieve y (zoals in Unity)
+  stickKnop.style.transform = `translate(${dx * straal * 0.75}px, ${dy * straal * 0.75}px)`;
+}
+vlak.addEventListener("pointerdown", (e) => { stickPointer = e.pointerId; vlak.setPointerCapture(e.pointerId); stickUpdate(e); });
+vlak.addEventListener("pointermove", (e) => { if (e.pointerId === stickPointer) stickUpdate(e); });
+function stickLos(e) {
+  if (e.pointerId !== stickPointer) return;
+  stickPointer = null; stickX = 0; stickY = 0;
+  stickKnop.style.transform = "";
+  stuur({ type: "input", action: "move", x: 0, y: 0 }); // loslaten meteen sturen
+}
+vlak.addEventListener("pointerup", stickLos);
+vlak.addEventListener("pointercancel", stickLos);
+
+// Max ~20x per seconde sturen, en alleen als de stick iets doet
+let vorigeX = 0, vorigeY = 0;
+setInterval(() => {
+  if (huidigeLayout !== "joystick") return;
+  if (stickX === vorigeX && stickY === vorigeY) return;
+  vorigeX = stickX; vorigeY = stickY;
+  stuur({ type: "input", action: "move", x: +stickX.toFixed(2), y: +stickY.toFixed(2) });
+}, 50);
+
+const dashKnop = $("dash-knop");
+dashKnop.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  stuur({ type: "input", action: "tap" });
+  dashKnop.classList.add("in");
+  tril(30);
+});
+["pointerup", "pointercancel", "pointerleave"].forEach((t) => dashKnop.addEventListener(t, () => dashKnop.classList.remove("in")));
+
+// ---------- Layout: 4 knoppen ----------
+document.querySelectorAll("#vier button").forEach((knop) => {
+  knop.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    stuur({ type: "input", action: "choice", value: Number(knop.dataset.v) });
+    knop.classList.add("in");
+    tril(20);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => knop.addEventListener(t, () => knop.classList.remove("in")));
+});
+
+// ---------- Layout: gyro (kantelen) ----------
+let gyroAan = false, kantelX = 0, kantelY = 0;
+
+function startGyro() {
+  if (gyroAan) return;
+  // iOS vraagt eerst toestemming, en dat mag alleen na een tik op een knop
+  if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+    $("gyro-toestemming").style.display = "";
+  } else {
+    luisterGyro();
+  }
+}
+$("gyro-toestemming").addEventListener("click", async () => {
+  try {
+    const antwoord = await DeviceOrientationEvent.requestPermission();
+    if (antwoord === "granted") { $("gyro-toestemming").style.display = "none"; luisterGyro(); }
+  } catch {}
+});
+function luisterGyro() {
+  gyroAan = true;
+  window.addEventListener("deviceorientation", (e) => {
+    // gamma = links/rechts, beta = voor/achter. 45 graden kantelen = maximaal.
+    kantelX = Math.max(-1, Math.min(1, (e.gamma || 0) / 45));
+    kantelY = Math.max(-1, Math.min(1, -(e.beta || 0) / 45));
+    $("gyro-bol").style.transform = `translate(${kantelX * 80}px, ${-kantelY * 80}px)`;
+  });
+}
+setInterval(() => {
+  if (huidigeLayout === "gyro" && gyroAan) stuur({ type: "input", action: "tilt", x: +kantelX.toFixed(2), y: +kantelY.toFixed(2) });
+}, 50);
+
+// Extra: dubbel-tik-zoom en pinch blokkeren op iOS
+document.addEventListener("gesturestart", (e) => e.preventDefault());
+document.addEventListener("dblclick", (e) => e.preventDefault());
+</script>
+</body>
+</html>

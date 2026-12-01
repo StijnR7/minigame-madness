@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test-host</title>
+<style>
+  body { background: #111118; color: #eee; font-family: system-ui, sans-serif; padding: 20px; max-width: 900px; margin: auto; }
+  button { font: inherit; padding: 8px 14px; margin: 4px; border-radius: 8px; border: none; background: #ffcc00; cursor: pointer; }
+  #code { font-size: 48px; font-weight: 900; letter-spacing: 6px; }
+  #log { background: #000; padding: 10px; height: 300px; overflow: auto; font-family: monospace; font-size: 13px; white-space: pre; }
+  .rij { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  img { background: #fff; }
+</style>
+</head>
+<body>
+<!-- Deze pagina doet alsof hij Unity is. Handig om server + controller te testen zonder Unity. -->
+<h2>Test-host (doet alsof hij Unity is)</h2>
+<div class="rij">
+  <div><div>Kamercode:</div><div id="code">....</div><a id="link" target="_blank"></a></div>
+  <img id="qr" width="160" height="160" alt="">
+</div>
+<h3>Spelers</h3>
+<div id="spelers">nog niemand</div>
+<h3>Layout naar iedereen sturen</h3>
+<div>
+  <button data-l="wait">wait</button><button data-l="button">button</button><button data-l="joystick">joystick</button>
+  <button data-l="buttons4">buttons4</button><button data-l="gyro">gyro</button>
+</div>
+<h3>Overig</h3>
+<button id="tril">Tril iedereen</button>
+<button id="fb">Feedback "+150!"</button>
+<h3>Binnenkomende berichten</h3>
+<div id="log"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const spelers = {};
+const ws = new WebSocket(location.origin.replace(/^http/, "ws"));
+ws.onopen = () => ws.send(JSON.stringify({ type: "host" }));
+ws.onmessage = (e) => {
+  const msg = JSON.parse(e.data);
+  if (msg.type === "room") {
+    $("code").textContent = msg.code;
+    const url = `${location.origin}/controller.html?room=${msg.code}`;
+    $("link").href = url; $("link").textContent = url;
+    $("qr").src = "/qr.png?room=" + msg.code;
+  } else if (msg.type === "join") { spelers[msg.id] = msg.name; toonSpelers(); }
+  else if (msg.type === "leave") { delete spelers[msg.id]; toonSpelers(); }
+  // move/tilt komen 20x per sec binnen; die loggen we compacter
+  const regel = new Date().toLocaleTimeString() + "  " + e.data + "\n";
+  $("log").textContent = (regel + $("log").textContent).slice(0, 8000);
+};
+function toonSpelers() {
+  $("spelers").textContent = Object.entries(spelers).map(([id, n]) => `#${id} ${n}`).join("   ") || "nog niemand";
+}
+const stuur = (obj) => ws.send(JSON.stringify(obj));
+document.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => stuur({ type: "layout", layout: b.dataset.l }));
+$("tril").onclick = () => stuur({ type: "vibrate", ms: 300 });
+$("fb").onclick = () => stuur({ type: "feedback", text: "+150!" });
+</script>
+</body>
+</html>

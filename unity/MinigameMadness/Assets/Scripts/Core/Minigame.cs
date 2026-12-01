@@ -1,0 +1,121 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+
+// Basisklasse voor elke minigame.
+//
+// Nieuwe minigame maken:
+//   1. Maak een klasse die erft van Minigame (zie TapRace.cs als voorbeeld).
+//   2. Vul Title, Instructions, Layout en eventueel Duration in.
+//   3. Setup(): bouw je speelveld (wordt getoond tijdens het aftellen).
+//   4. OnInput(): reageer op de telefoons.
+//   5. ScoreFor(): hoe goed deed een speler het? (hoger = beter). Punten worden automatisch verdeeld.
+//   6. Roep EndGame() aan als het spel eerder klaar is (anders stopt het als de tijd op is).
+//   7. Zet je klasse in de playlist in GameManager.cs.
+//
+// Zet alles wat je spawnt onder 'transform' (parent) en alle UI onder 'ui',
+// dan wordt het automatisch opgeruimd als de minigame klaar is.
+public abstract class Minigame : MonoBehaviour
+{
+    public abstract string Title { get; }
+    public abstract string Instructions { get; }
+    public abstract string Layout { get; } // controller-layout: "button", "joystick", "buttons4", "gyro"
+    public virtual float Duration => 30f;  // seconden
+    protected virtual bool ShowTimer => true;
+
+    // Punten per plek: 1e, 2e, 3e, 4e
+    public static readonly int[] RankPoints = { 100, 60, 30, 10 };
+
+    public bool IsRunning { get; private set; }
+    public bool IsFinished { get; private set; }
+    public Dictionary<int, int> Points { get; } = new Dictionary<int, int>(); // id -> verdiende punten
+
+    protected List<PlayerInfo> Players;
+    protected float TimeLeft;
+    protected float Elapsed => Duration - TimeLeft;
+    protected RectTransform ui;
+    protected PartyServer Server => PartyServer.Instance;
+
+    Text timerText;
+
+    // --- Wordt aangeroepen door GameManager ---
+
+    public void Prepare(List<PlayerInfo> players)
+    {
+        Players = players;
+        ui = Hud.Group(Title + " UI");
+        TimeLeft = Duration;
+        Setup();
+    }
+
+    public void Begin()
+    {
+        if (ShowTimer) timerText = Hud.Label(ui, Mathf.CeilToInt(Duration).ToString(), 64, Hud.Top, new Vector2(0, -60));
+        IsRunning = true;
+        StartGame();
+    }
+
+    public void HandleInput(PlayerInfo p, Msg m)
+    {
+        if (IsRunning && Players.Contains(p)) OnInput(p, m);
+    }
+
+    // --- Dit vullen subklassen in ---
+
+    protected abstract void Setup();
+    protected virtual void StartGame() { }
+    protected virtual void OnInput(PlayerInfo p, Msg m) { }
+    protected virtual void GameUpdate() { }
+    protected virtual void OnTimeUp() => EndGame();
+    protected abstract float ScoreFor(PlayerInfo p); // hoger = beter
+
+    void Update()
+    {
+        if (!IsRunning) return;
+        TimeLeft -= Time.deltaTime;
+        if (timerText != null)
+        {
+            int sec = Mathf.CeilToInt(Mathf.Max(TimeLeft, 0));
+            if (timerText.text != sec.ToString())
+            {
+                timerText.text = sec.ToString();
+                if (sec <= 5) { timerText.color = new Color(1f, 0.3f, 0.3f); Punchable.Punch(timerText.transform, 0.4f); Juice.Play(Sound.Count, 1.5f, 0.3f); }
+            }
+        }
+        GameUpdate();
+        if (TimeLeft <= 0 && IsRunning) OnTimeUp();
+    }
+
+    protected void EndGame()
+    {
+        if (!IsRunning) return;
+        IsRunning = false;
+        CalculatePoints();
+        Popup.AtScreen("KLAAR!", Vector2.zero, Hud.Yellow, 160);
+        Juice.Shake(0.3f, 0.3f);
+        Juice.Play(Sound.Win);
+        IsFinished = true;
+    }
+
+    // Sorteer op ScoreFor en geef RankPoints. Gelijke score = gelijke plek.
+    void CalculatePoints()
+    {
+        var scores = Players.ToDictionary(p => p.id, ScoreFor);
+        foreach (var p in Players)
+        {
+            int rank = scores.Values.Count(s => s > scores[p.id]); // aantal spelers dat beter is
+            Points[p.id] = RankPoints[Mathf.Min(rank, RankPoints.Length - 1)];
+        }
+    }
+
+    // --- Handige helpers voor subklassen ---
+
+    /// <summary>Y-positie voor baan/rij i bij n spelers (verdeeld over het scherm).</summary>
+    protected static float LaneY(int i, int n, float spacing = 2f) => ((n - 1) / 2f - i) * spacing;
+
+    protected virtual void OnDestroy()
+    {
+        if (ui != null) Destroy(ui.gameObject);
+    }
+}

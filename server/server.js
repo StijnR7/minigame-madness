@@ -1,0 +1,164 @@
+// Minigame Madness - relay server
+// Telefoons (controllers) en Unity (host) praten allebei via WebSocket met deze server.
+// De server doet zelf geen game-logica: hij beheert kamers en stuurt berichten door.
+
+const path = require("path");
+const http = require("http");
+const express = require("express");
+const QRCode = require("qrcode");
+const { WebSocketServer } = require("ws");
+
+const PORT = process.env.PORT || 3000; // Render geeft zelf een PORT mee
+const MAX_PLAYERS = 4;
+// Letters zonder I/O/0/1 zodat je de code niet verkeerd kunt lezen
+const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+const app = express();
+app.set("trust proxy", true); // zodat req.protocol "https" is achter de proxy van Render
+app.use(express.static(path.join(__dirname, "public")));
+
+// QR-code als PNG. Unity downloadt deze en laat hem zien in de lobby.
+// (Zo hoeft Unity zelf geen QR-library te hebben.)
+app.get("/qr.png", async (req, res) => {
+  const room = String(req.query.room || "").toUpperCase().replace(/[^A-Z]/g, "");
+  const url = `${req.protocol}://${req.get("host")}/controller.html?room=${room}`;
+  try {
+    const png = await QRCode.toBuffer(url, { width: 512, margin: 2 });
+    res.type("png").send(png);
+  } catch (err) {
+    res.status(500).send("QR mislukt");
+  }
+});
+
+// Handig om te checken of de server leeft (Render health check)
+app.get("/health", (req, res) => res.send("ok"));
+
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server, maxPayload: 16 * 1024 });
+
+// rooms: code -> { host: ws, players: Map<id, { ws, name }> }
+const rooms = new Map();
+
+function makeCode() {
+  let code;
+  do {
+    code = "";
+    for (let i = 0; i < 4; i++) code += CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)];
+  } while (rooms.has(code));
+  return code;
+}
+
+function send(ws, obj) {
+  if (ws && ws.readyState === ws.OPEN) ws.send(JSON.stringify(obj));
+}
+
+// Laagste vrije id 1..4 (id bepaalt ook de kleur van de speler)
+function freeId(room) {
+  for (let id = 1; id <= MAX_PLAYERS; id++) if (!room.players.has(id)) return id;
+  return 0;
+}
+
+wss.on("connection", (ws) => {
+  ws.role = null; // "host" of "player"
+  ws.isAlive = true;
+  ws.on("pong", () => (ws.isAlive = true));
+
+  ws.on("message", (data) => {
+    let msg;
+    try {
+      msg = JSON.parse(data);
+    } catch {
+      return; // kapotte JSON negeren
+    }
+    if (!msg || typeof msg.type !== "string") return;
+
+    // --- Unity maakt een kamer ---
+    if (msg.type === "host" && !ws.role) {
+      const code = makeCode();
+      ws.role = "host";
+      ws.code = code;
+      rooms.set(code, { host: ws, players: new Map() });
+      send(ws, { type: "room", code });
+      console.log(`Kamer ${code} gemaakt`);
+      return;
+    }
+
+    // --- Telefoon joint een kamer ---
+    if (msg.type === "join" && !ws.role) {
+      const code = String(msg.code || "").toUpperCase();
+      const room = rooms.get(code);
+      if (!room) return send(ws, { type: "error", text: "Kamer niet gevonden" });
+      const id = freeId(room);
+      if (!id) return send(ws, { type: "error", text: "Kamer is vol (max 4)" });
+
+      const name = String(msg.name || "").trim().slice(0, 12) || `Speler ${id}`;
+      ws.role = "player";
+      ws.code = code;
+      ws.playerId = id;
+      room.players.set(id, { ws, name });
+
+      send(ws, { type: "welcome", id, name });
+      send(room.host, { type: "join", id, name });
+      console.log(`${name} (#${id}) joint ${code}`);
+      return;
+    }
+
+    const room = rooms.get(ws.code);
+    if (!room) return;
+
+    // --- Telefoon -> Unity: alles doorsturen met id erbij ---
+    if (ws.role === "player") {
+      msg.id = ws.playerId;
+      send(room.host, msg);
+      return;
+    }
+
+    // --- Unity -> telefoon(s): 'to' = één speler, geen/0 = iedereen ---
+    if (ws.role === "host") {
+      const to = Number(msg.to) || 0;
+      if (to) {
+        const p = room.players.get(to);
+        if (p) send(p.ws, msg);
+      } else {
+        for (const p of room.players.values()) send(p.ws, msg);
+      }
+    }
+  });
+
+  ws.on("close", () => {
+    const room = rooms.get(ws.code);
+    if (!room) return;
+
+    if (ws.role === "host") {
+      // Host weg = kamer weg. Spelers krijgen een foutmelding.
+      for (const p of room.players.values()) {
+        send(p.ws, { type: "error", text: "Het grote scherm is weggevallen" });
+        p.ws.close();
+      }
+      rooms.delete(ws.code);
+      console.log(`Kamer ${ws.code} opgeruimd`);
+    } else if (ws.role === "player") {
+      room.players.delete(ws.playerId);
+      send(room.host, { type: "leave", id: ws.playerId });
+      console.log(`Speler #${ws.playerId} verliet ${ws.code}`);
+    }
+  });
+});
+
+// Elke 25 sec een ping: dode verbindingen opruimen en voorkomen dat
+// proxies (zoals bij Render) een stille verbinding dichtgooien.
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.isAlive) {
+      ws.terminate();
+      continue;
+    }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, 25000);
+
+server.listen(PORT, () => {
+  console.log(`Server draait op http://localhost:${PORT}`);
+  console.log(`Test-host: http://localhost:${PORT}/host-test.html`);
+});

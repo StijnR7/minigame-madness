@@ -1,0 +1,19 @@
+{
+  "name": "minigame-madness-server",
+  "version": "0.1.0",
+  "description": "Relay server + telefoon-controller voor Minigame Madness",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/smoke-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.3.0",
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.1"
+  }
+}
