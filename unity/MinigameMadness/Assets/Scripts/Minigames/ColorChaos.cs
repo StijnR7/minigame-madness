@@ -34,9 +34,9 @@ public class ColorChaos : Minigame
             var p = Players[i];
             score[p.id] = 0;
             float x = (i - (Players.Count - 1) / 2f) * 420f;
-            var tile = Hud.Box(ui, p.Color, Hud.Bottom, new Vector2(x, 170), new Vector2(380, 180));
-            Hud.Label(tile.transform, p.name, 44, Hud.Center, new Vector2(60, 45), Color.black);
-            scoreTexts[p.id] = Hud.Label(tile.transform, "0", 72, Hud.Center, new Vector2(60, -25), Color.black);
+            var tile = Hud.Panel(ui, p.Color, Hud.Bottom, new Vector2(x, 170), new Vector2(370, 170), i % 2 == 0 ? -2f : 2f);
+            Hud.Label(tile.transform, p.name, 44, Hud.Center, new Vector2(60, 40), Hud.Ink, TextAnchor.MiddleCenter, false).gameObject.AddComponent<Skew>();
+            scoreTexts[p.id] = Hud.Label(tile.transform, "0", 72, Hud.Center, new Vector2(60, -25), Color.white);
             animals[p.id] = Art.PlayerImage(tile.transform, p, new Vector2(0, 0.5f), new Vector2(85, 15), 160);
             Avatar(p, animals[p.id]);
             tiles[p.id] = tile.transform;

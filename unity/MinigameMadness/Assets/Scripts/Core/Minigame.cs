@@ -60,7 +60,8 @@ public abstract class Minigame : MonoBehaviour
 
     public void Begin()
     {
-        if (ShowTimer) timerText = Hud.Label(ui, Mathf.CeilToInt(Duration).ToString(), 64, Hud.Top, new Vector2(0, -60));
+        if (ShowTimer) // tijd in een donker scheef labeltje bovenaan
+            timerText = Hud.TextPanel(ui, Mathf.CeilToInt(Duration).ToString(), 56, Hud.Ink, Color.white, Hud.Top, new Vector2(0, -65), -2f, false, 30f).label;
         IsRunning = true;
         StartGame();
     }

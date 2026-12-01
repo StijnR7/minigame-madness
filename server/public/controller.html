@@ -4,99 +4,127 @@
 <meta charset="utf-8">
 <!-- user-scalable=no: geen per ongeluk inzoomen tijdens het spelen -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#111118">
+<meta name="theme-color" content="#1E1433">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Minigame Madness</title>
 <style>
-  :root { --kleur: #888; --bg: #111118; --paneel: #1d1d28; --tekst: #f2f2f7; --balk: 34px; }
+  /* ===== Stijl "1B Arcade-chaos" (zelfde als het grote scherm) =====
+     Scheve vlakken, dikke donkerpaarse rand, harde schaduw rechtsonder, font Fredoka. */
+  @font-face { font-family: "Fredoka"; src: url("/fonts/Fredoka.ttf") format("truetype"); font-weight: 300 700; font-display: swap; }
+  :root {
+    --kleur: #888; --ink: #1E1433; --tekst: #fff; --zacht: #C9B8F0; --paneel: #3D2A6B; --bezet: #4A3D66;
+    --geel: #FFCC00; --roze: #FF7AD9; --cyaan: #4DE8FF; --oranje: #FF9F1C; --groen: #34D07B; --rood: #FF4D5E;
+    --balk: 38px; --scheef: skewX(-10deg);
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
-    height: 100%; overflow: hidden; background: var(--bg); color: var(--tekst);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    height: 100%; overflow: hidden; color: var(--tekst);
+    font-family: "Fredoka", system-ui, sans-serif; font-weight: 700;
+    /* Schuivende schuine strepen, zoals de achtergrond op het grote scherm */
+    background: repeating-linear-gradient(115deg, #2A1B4D 0 42px, #24174A 42px 84px) #2A1B4D;
+    background-size: 84px 100%;
+    animation: strepen 3s linear infinite;
     /* Geen scroll, geen zoom-gebaren, geen tekst selecteren */
     touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     overscroll-behavior: none;
   }
+  @keyframes strepen { from { background-position: 0 0; } to { background-position: 84px 0; } }
+  button { font-family: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+
   /* Elk scherm vult de ruimte onder de balk. Alles is ontworpen voor LIGGEND (landscape). */
   .scherm {
     position: fixed; inset: 0; top: var(--balk); display: none; align-items: center; justify-content: center; gap: 4vw;
     padding: 2vh max(3vw, env(safe-area-inset-right)) max(2vh, env(safe-area-inset-bottom)) max(3vw, env(safe-area-inset-left));
   }
   .scherm.actief { display: flex; }
-  h1 { font-size: clamp(22px, 6vh, 40px); text-align: center; }
-  p { font-size: 16px; text-align: center; opacity: .8; }
+  h1 { font-size: clamp(22px, 6vh, 40px); text-align: center; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; text-shadow: 0 4px 0 var(--ink); }
+  p { font-size: 16px; text-align: center; color: var(--zacht); font-weight: 500; }
 
-  /* Bovenbalk met naam in jouw kleur + ping */
-  #balk { position: fixed; top: 0; left: 0; right: 0; height: var(--balk); display: none; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; background: var(--kleur); color: #000; z-index: 10; }
+  /* Herbruikbaar: scheef paneel met harde schaduw */
+  .paneel { background: #fff; color: var(--ink); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); transform: var(--scheef); padding: 10px 22px; }
+
+  /* Bovenbalk: donker, met je naam op een scheef labeltje in jouw kleur + ping */
+  #balk { position: fixed; top: 0; left: 0; right: 0; height: var(--balk); display: none; align-items: center; justify-content: center; background: var(--ink); z-index: 10; }
   #balk.zichtbaar { display: flex; }
-  #ping { position: absolute; right: max(10px, env(safe-area-inset-right)); font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: rgba(0,0,0,.35); color: #fff; }
+  #balk-naam { background: var(--kleur); color: var(--ink); border: 3px solid var(--ink); box-shadow: 4px 4px 0 #000; transform: var(--scheef); padding: 0 16px; font-size: 18px; line-height: 26px; }
+  #ping { position: absolute; right: max(10px, env(safe-area-inset-right)); font-size: 12px; padding: 2px 10px; transform: var(--scheef); background: #1a7f3c; color: #fff; }
 
-  /* Join-scherm (werkt staand én liggend, want het toetsenbord neemt liggend veel ruimte in) */
-  #scherm-join { top: 0; flex-direction: column; gap: 12px; }
-  input, .knop { font: inherit; font-size: 20px; border-radius: 14px; border: none; width: 100%; max-width: 340px; padding: 12px; }
-  input { background: var(--paneel); color: var(--tekst); text-align: center; outline: 2px solid #333; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
-  .knop { background: #ffcc00; color: #000; font-weight: 800; cursor: pointer; }
-  .knop:active { transform: scale(.96); }
-  #foutmelding { color: #ff5566; min-height: 20px; }
+  /* ---- Join-scherm (werkt staand én liggend; het toetsenbord neemt liggend veel ruimte in) ---- */
+  #scherm-join { top: 0; flex-direction: column; gap: 10px; }
+  .titel { display: flex; flex-direction: column; gap: 4px; animation: wiebel 2.4s ease-in-out infinite; margin-bottom: 6px; }
+  .titel span { align-self: flex-start; border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); transform: var(--scheef); padding: 0 14px; line-height: 1.1; }
+  .titel .t1 { background: var(--rood); color: #fff; font-size: clamp(26px, 8vh, 44px); -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
+  .titel .t2 { background: var(--geel); color: var(--ink); font-size: clamp(30px, 9vh, 52px); margin-left: 36px; }
+  @keyframes wiebel { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(-3deg) scale(1.03); } }
+  input, .knop { font: inherit; font-size: 20px; width: 100%; max-width: 340px; padding: 10px 12px; border: 4px solid var(--ink); }
+  input { background: #fff; color: var(--ink); text-align: center; box-shadow: 6px 6px 0 var(--ink); transform: var(--scheef); outline: none; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
+  input::placeholder { color: #8A7CA8; }
+  .knop { background: var(--groen); color: var(--ink); box-shadow: 7px 7px 0 var(--ink); transform: var(--scheef) rotate(-1deg); font-size: 24px; transition: transform .12s cubic-bezier(.3,1.8,.5,1), box-shadow .08s; }
+  .knop:active { transform: var(--scheef) translate(6px, 6px); box-shadow: 1px 1px 0 var(--ink); }
+  #foutmelding { color: var(--roze); min-height: 20px; }
 
-  /* Layout: één grote knop */
-  #grote-knop { height: min(78vh, 80vw); aspect-ratio: 1; border-radius: 50%; background: var(--kleur); border: none; font-size: clamp(32px, 12vh, 72px); font-weight: 900; color: #000; box-shadow: 0 10px 0 rgba(0,0,0,.45); transition: transform .04s; }
-  #grote-knop.in { transform: translateY(8px) scale(.95); box-shadow: 0 2px 0 rgba(0,0,0,.45); }
+  /* ---- Layout: één grote knop (rond, in jouw kleur) ---- */
+  #grote-knop { height: min(70vh, 78vw); aspect-ratio: 1; border-radius: 50%; background: var(--kleur); border: 6px solid var(--ink); font-size: clamp(32px, 12vh, 72px); color: var(--ink); box-shadow: 10px 10px 0 var(--ink); transition: transform .04s; }
+  #grote-knop.in { transform: translate(8px, 8px) scale(.97); box-shadow: 2px 2px 0 var(--ink); }
 
-  /* Layout: joystick links, dash rechts (zoals een gamepad) */
+  /* ---- Layout: joystick links, actieknoppen rechts (zoals een gamepad) ---- */
   #scherm-joystick { justify-content: space-between; padding-left: max(8vw, env(safe-area-inset-left)); padding-right: max(8vw, env(safe-area-inset-right)); }
-  #stick-vlak { height: min(78vh, 45vw); aspect-ratio: 1; border-radius: 50%; background: var(--paneel); border: 4px solid #333; position: relative; }
-  #stick-knop { width: 40%; aspect-ratio: 1; border-radius: 50%; background: var(--kleur); position: absolute; left: 30%; top: 30%; pointer-events: none; }
+  #stick-vlak { height: min(76vh, 45vw); aspect-ratio: 1; border-radius: 50%; background: var(--paneel); border: 5px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); position: relative; }
+  #stick-knop { width: 40%; aspect-ratio: 1; border-radius: 50%; background: var(--kleur); border: 5px solid var(--ink); position: absolute; left: 30%; top: 30%; pointer-events: none; }
   /* Rechterkant: 1 knop (joystick) of 2 knoppen schuin, zoals A/B op een gamepad (joystick2) */
-  #actieknoppen { position: relative; height: min(78vh, 42vw); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
-  .actie { height: min(50vh, 30vw); aspect-ratio: 1; border-radius: 50%; border: none; font-size: clamp(16px, 5.5vh, 28px); font-weight: 900; color: #000; box-shadow: 0 8px 0 rgba(0,0,0,.45); }
-  .actie.in { transform: translateY(6px) scale(.92); box-shadow: 0 2px 0 rgba(0,0,0,.45); }
-  #dash-knop { background: #ffcc00; }
-  #knop-b { background: #ff7a3d; display: none; }
+  #actieknoppen { position: relative; height: min(76vh, 42vw); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+  .actie { height: min(50vh, 30vw); aspect-ratio: 1; border: 5px solid var(--ink); font-size: clamp(16px, 5.5vh, 30px); box-shadow: 8px 8px 0 var(--ink); transform: var(--scheef) rotate(-2deg); transition: transform .05s; }
+  .actie.in { transform: var(--scheef) translate(7px, 7px); box-shadow: 1px 1px 0 var(--ink); }
+  #dash-knop { background: var(--geel); }
+  #knop-b { background: var(--oranje); display: none; }
   #actieknoppen.twee .actie { height: min(40vh, 22vw); position: absolute; }
   #actieknoppen.twee #dash-knop { left: 0; bottom: 4%; }
-  #actieknoppen.twee #knop-b { right: 0; top: 4%; display: block; }
+  #actieknoppen.twee #knop-b { right: 0; top: 4%; display: block; transform: var(--scheef) rotate(2deg); }
+  #actieknoppen.twee #knop-b.in { transform: var(--scheef) translate(7px, 7px); }
 
-  /* Layout: 4 knoppen in een 2x2 raster (zelfde indeling als op het grote scherm) */
-  #vier { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3vh; width: 100%; height: 100%; }
-  #vier button { border: none; border-radius: 18px; font-size: clamp(28px, 10vh, 56px); font-weight: 900; color: #000; box-shadow: 0 6px 0 rgba(0,0,0,.45); }
-  #vier button.in { transform: translateY(4px) scale(.97); filter: brightness(1.3); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
+  /* ---- Layout: 4 knoppen in een 2x2 raster (zelfde indeling als op het grote scherm) ---- */
+  #vier { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3.5vh 4vw; width: 100%; height: 100%; padding: 1vh 2vw 2vh; }
+  #vier button { border: 5px solid var(--ink); font-size: clamp(28px, 10vh, 56px); box-shadow: 7px 7px 0 var(--ink); transform: var(--scheef); }
+  #vier button.in { transform: var(--scheef) translate(6px, 6px); filter: brightness(1.2); box-shadow: 1px 1px 0 var(--ink); }
 
-  /* Layout: gyro */
+  /* ---- Layout: gyro ---- */
   #scherm-gyro { flex-direction: column; gap: 2vh; }
-  #gyro-vlak { height: min(60vh, 50vw); aspect-ratio: 1; border-radius: 50%; background: var(--paneel); display: flex; align-items: center; justify-content: center; }
-  #gyro-bol { width: 50px; height: 50px; border-radius: 50%; background: var(--kleur); }
+  #gyro-vlak { height: min(60vh, 50vw); aspect-ratio: 1; border-radius: 50%; background: var(--paneel); border: 5px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); display: flex; align-items: center; justify-content: center; }
+  #gyro-bol { width: 50px; height: 50px; border-radius: 50%; background: var(--kleur); border: 4px solid var(--ink); }
 
-  #scherm-wait, #scherm-fout { flex-direction: column; gap: 2vh; }
+  /* ---- Wachten en foutmelding: tekst op een scheef paneel ---- */
+  #scherm-wait, #scherm-fout { flex-direction: column; gap: 3vh; }
+  #scherm-wait h1, #scherm-fout h1 { background: #fff; color: var(--ink); -webkit-text-stroke: 0; text-shadow: none; border: 5px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); transform: var(--scheef) rotate(-2deg); padding: 10px 28px; }
+  #scherm-fout h1 { background: var(--roze); }
 
-  /* Layout: skin kiezen (in de lobby). 4x2 raster, bezette skins grijs. */
+  /* ---- Layout: skin kiezen (in de lobby). 4x2 raster, bezette skins grijs. ---- */
   #scherm-skins { flex-direction: column; gap: 1.5vh; }
-  #scherm-skins h1 { font-size: clamp(18px, 5vh, 30px); }
-  #skin-raster { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5vh 2vw; width: 100%; max-width: 760px; flex: 1; min-height: 0; }
-  .skin { position: relative; border: 4px solid transparent; border-radius: 18px; background: var(--paneel); color: var(--tekst); font: inherit; font-weight: 800; font-size: clamp(12px, 3.6vh, 18px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; min-height: 0; transition: transform .1s; }
-  .skin img { height: calc(100% - 1.4em); max-height: 120px; aspect-ratio: 1; object-fit: contain; pointer-events: none; }
-  .skin:active { transform: scale(.94); }
-  .skin.mijn { border-color: var(--kleur); background: #2a2a3a; transform: scale(1.04); }
-  .skin.bezet { color: #666; }
+  #scherm-skins h1 { font-size: clamp(18px, 5vh, 30px); background: var(--geel); color: var(--ink); -webkit-text-stroke: 0; text-shadow: none; border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); transform: var(--scheef) rotate(-2deg); padding: 0 18px; }
+  #skin-raster { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 2.5vh 2.5vw; width: 100%; max-width: 760px; flex: 1; min-height: 0; padding: 0 1vw 2.5vh; }
+  .skin { position: relative; border: 4px solid var(--ink); background: var(--paneel); color: #fff; font-size: clamp(12px, 3.6vh, 18px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; min-height: 0; box-shadow: 5px 5px 0 var(--ink); transform: var(--scheef); transition: transform .12s cubic-bezier(.3,1.8,.5,1); }
+  .skin img { height: calc(100% - 1.4em); max-height: 120px; aspect-ratio: 1; object-fit: contain; pointer-events: none; transform: skewX(10deg); /* plaatje zelf weer recht */ }
+  .skin:active { transform: var(--scheef) translate(4px, 4px); box-shadow: 1px 1px 0 var(--ink); }
+  .skin.mijn { background: var(--kleur); color: var(--ink); transform: var(--scheef) scale(1.08) rotate(-2deg); z-index: 1; }
+  .skin.bezet { background: var(--bezet); color: #8A7CA8; }
   .skin.bezet img { opacity: .35; filter: grayscale(1); } /* alleen het plaatje grijs, stipje blijft in kleur */
-  .skin .eigenaar { position: absolute; top: 4px; right: 6px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #000; }
+  .skin .eigenaar { position: absolute; top: 4px; right: 6px; width: 16px; height: 16px; border: 3px solid var(--ink); transform: rotate(45deg); }
 
   /* "Draai je telefoon" (alleen als je al meedoet en hem rechtop houdt) */
-  #draai { position: fixed; inset: 0; z-index: 30; background: var(--bg); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 30px; }
-  #draai .telefoon { width: 60px; height: 100px; border: 5px solid var(--kleur); border-radius: 12px; animation: draai 1.6s ease-in-out infinite; }
+  #draai { position: fixed; inset: 0; z-index: 30; background: inherit; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 30px; }
+  #draai .telefoon { width: 60px; height: 100px; border: 6px solid var(--ink); background: var(--kleur); box-shadow: 6px 6px 0 var(--ink); border-radius: 12px; animation: draai 1.6s ease-in-out infinite; }
   @keyframes draai { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
   @media (orientation: portrait) { body.meedoen #draai { display: flex; } }
 
-  /* Feedback popup (bijv. "+150!") */
-  #feedback { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(0); font-size: clamp(28px, 11vh, 56px); font-weight: 900; text-align: center; pointer-events: none; z-index: 20; text-shadow: 0 4px 0 #000; white-space: pre-line; width: 90vw; }
+  /* Feedback popup (bijv. "+150!"): comic-tekst met dikke rand, scheef */
+  #feedback { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(0); font-size: clamp(28px, 11vh, 60px); text-align: center; pointer-events: none; z-index: 20; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 0 6px 0 var(--ink); white-space: pre-line; width: 90vw; }
   #feedback.toon { animation: pop 1.6s ease-out forwards; }
   @keyframes pop {
-    0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
-    15% { transform: translate(-50%, -50%) scale(1.25); }
-    25% { transform: translate(-50%, -50%) scale(1); }
+    0% { transform: translate(-50%, -50%) scale(0) rotate(-8deg) var(--scheef); opacity: 1; }
+    15% { transform: translate(-50%, -50%) scale(1.25) rotate(-4deg) var(--scheef); }
+    25% { transform: translate(-50%, -50%) scale(1) rotate(-3deg) var(--scheef); }
     80% { opacity: 1; }
-    100% { transform: translate(-50%, -70%) scale(1); opacity: 0; }
+    100% { transform: translate(-50%, -70%) scale(1) rotate(-3deg) var(--scheef); opacity: 0; }
   }
 </style>
 </head>
@@ -111,7 +139,7 @@
 
 <!-- Join -->
 <div class="scherm actief" id="scherm-join">
-  <h1>🎮 Minigame Madness</h1>
+  <div class="titel"><span class="t1">MINIGAME</span><span class="t2">MADNESS!</span></div>
   <p id="kamer-tekst">Kamer: ????</p>
   <input id="naam" maxlength="12" placeholder="Jouw naam" autocomplete="off">
   <input id="code" maxlength="4" placeholder="Kamercode" autocomplete="off" style="display:none; text-transform:uppercase">
@@ -121,12 +149,12 @@
 
 <!-- Wachten -->
 <div class="scherm" id="scherm-wait">
-  <h1>👀 Kijk naar het grote scherm!</h1>
+  <h1>👀 KIJK NAAR HET GROTE SCHERM!</h1>
 </div>
 
 <!-- Skin kiezen (lobby). Elke skin kan maar door één speler gekozen worden. -->
 <div class="scherm" id="scherm-skins">
-  <h1>Kies je dier!</h1>
+  <h1>KIES JE DIER!</h1>
   <div id="skin-raster"></div>
 </div>
 

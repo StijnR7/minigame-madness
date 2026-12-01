@@ -70,7 +70,9 @@ unity/MinigameMadness/   Unity 6 project (6000.2.3f1)
   Assets/Scenes/TestInput.unity  testscène die alle input logt
   Assets/Scripts/Net/            PartyServer, Msg, Config (server-URL)
   Assets/Scripts/Core/           GameManager, Minigame (basisklasse), Lobby, Screens, PlayerInfo, GameBootstrap
-  Assets/Scripts/UI/             Hud (UI uit code), Popup, Juice (shake+geluid), Punchable, Art (plaatjes, dieren, gezichten)
+  Assets/Scripts/UI/             Hud (UI uit code + arcade-panelen), UiFx (Skew/Spin/Wobble/Pulse/Bob), StripeBackground,
+                                 Popup, Juice (shake+geluid), Punchable, Art (plaatjes, dieren, gezichten)
+  Assets/Resources/Fonts/        Fredoka-Bold.ttf (+ OFL-licentie)
   Assets/Resources/Art/          PNG's van alle art (gemaakt door art/tools/export-png.js, niet met de hand aanpassen)
   Assets/Editor/ArtImporter.cs   zet die PNG's automatisch goed (sprite, 1 unit breed)
   Assets/Scripts/Minigames/      11 minigames (zie "Minigames" hieronder)
@@ -81,6 +83,7 @@ art/
   tools/generate.js      maakt alle SVG's: `node art/tools/generate.js` (kleuren staan bovenin)
   tools/export-png.js    zet de SVG's om naar PNG's voor Unity
   svg/                   gegenereerde SVG's + palet.json
+server/public/fonts/     Fredoka.ttf voor de telefoon (+ OFL-licentie)
 server/public/skins/     skin-plaatjes voor de telefoon (ook gemaakt door art/tools/generate.js, niet met de hand aanpassen)
 render.yaml              config om de server op Render te hosten
 CLAUDE.md                afspraken voor AI-assistenten (Claude) die aan dit project werken
@@ -216,6 +219,20 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 
 ## Art
 
+### UI-stijl: "1B Arcade-chaos"
+Gekozen uit drie ontwerpen (Stijlrichtingen). Kenmerken: **scheve panelen** (skewX -10°), **dikke rand + harde schaduw rechtsonder** in `#1E1433`, **comic-knallen** (8-puntige ster) achter titels en grote popups, **ruitjes** voor nummers, **schuivende schuine strepen** als achtergrond, font **Fredoka**. Geldt voor Unity én de telefoon.
+
+In Unity (`Hud.cs` / `UiFx.cs`):
+- `Hud.Panel(parent, kleur, anker, pos, maat, rotatie)` — scheef paneel met rand en schaduw (`ArcadePanel`, kleur wisselen met `SetColor`).
+- `Hud.TextPanel(parent, "TEKST", grootte, paneelkleur, tekstkleur, anker, pos)` — paneel dat precies om de tekst past (`SetText` past de maat aan).
+- `Hud.Burst(...)` comic-knal, `Hud.Diamond(...)` ruitje met tekst.
+- `Hud.Label` gebruikt Fredoka met donkere rand + schaduw (`outline: false` voor donkere tekst op een licht paneel).
+- Bewegen: `AddComponent<Skew>()` (scheef), `<Wobble>()`, `<Pulse>()`, `<Spin>()`, `<Bob>()` (stuiteren zoals de dieren).
+- Palet staat in `Hud` (`Hud.Ink`, `Hud.Pink`, `Hud.Cyan`, `Hud.Orange`, ...).
+Op de telefoon: zelfde regels in de CSS van `controller.html` (`.paneel`, `--ink`, `--scheef`).
+
+### Plaatjes
+
 **Art aanpassen of toevoegen:**
 ```bash
 cd art
@@ -258,6 +275,15 @@ Nog zonder echte art: speelvelden (racebaan, platforms, parkour-blokken, munten,
 ## Changelog
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
+
+### 2026-12-01 — UI-stijl "1B Arcade-chaos" overal (Unity + telefoon)
+- **Waarom:** er waren drie UI-stijlen ontworpen (Snoep-stickers, Arcade-chaos, Speelbord); gekozen is **1B Arcade-chaos** (het meest "madness").
+- **Font Fredoka** (Google Fonts, OFL-licentie): `Resources/Fonts/Fredoka-Bold.ttf` voor Unity (vaste Bold gemaakt uit de variabele font, want Unity's tekst kan geen variabele fonts), `server/public/fonts/Fredoka.ttf` voor de telefoon.
+- **Nieuwe bouwstenen** in `Hud.cs` (Panel, TextPanel, Burst, Diamond) en `UiFx.cs` (Skew via de mesh, Spin, Wobble, Pulse, Bob). Zie "Art > UI-stijl".
+- **Achtergrond:** schuivende schuine strepen + grote cirkel (`StripeBackground.cs`), i.p.v. `achtergrond.svg` (past niet bij 1B; het bestand blijft bestaan).
+- **Schermen opnieuw:** lobby (titel-banners met knal, QR in wit scheef paneel, kamercode-label, spelers als scheve chips met stuiterend dier, pulserende START), intro (gele titel-banner + knal, uitleg op wit paneel, aftellen in rood ruitje), tussenstand (roze titel, scheve rijen, plek in ruitje, +punten-label), podium (scheve blokken, ruitjes, knal achter de winnaar, naam-labels), timer als donker label, grote popups met knal en scheef.
+- **Telefoon:** zelfde stijl: strepen, Fredoka, titel-banners bij meedoen, scheve knoppen met harde schaduw (indrukken = schaduw weg), scheve skin-tegels (plaatje zelf recht), comic-feedback.
+- Bug bij testen: in ruitjes met donkere tekst werd het cijfer een vlek (donkere rand over donkere tekst); rand nu alleen bij lichte tekst.
 
 ### 2026-12-01 — Parkour Run: terugzetten met aanloop
 - **Waarom:** na een BONK of een gat werd je vlak voor het obstakel teruggezet, zonder snelheid. Daardoor bleef je hangen.
