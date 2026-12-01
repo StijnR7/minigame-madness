@@ -5,7 +5,7 @@
 // Unity starten met:  -server ws://localhost:<poort>  (eventueel met -autostart)
 //
 // Tegen de ONLINE server (kamercode staat in de lobby of in de Unity-log):
-//   node test/fake-phones.js 3 wss://minigame-madness.onrender.com ABCD
+//   node test/fake-phones.js 3 wss://minigame-madness-06au.onrender.com ABCD
 const { spawn } = require("child_process");
 const path = require("path");
 const WebSocket = require("ws");

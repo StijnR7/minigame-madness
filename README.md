@@ -32,7 +32,7 @@ Korte minigames (30-60 sec) achter elkaar, punten na elke game, podium aan het e
 - **Controller** (`server/public/controller.html`): één HTML-bestand, **liggend** (landscape). Toont layouts (`wait`, `button`, `joystick`, `buttons4`, `gyro`) die Unity kiest. Rechtsboven staat je ping.
 - **Unity** (`unity/MinigameMadness/`): de echte game. `PartyServer` praat met de server, `GameManager` regelt lobby → minigames → podium.
 
-**Waarom een server online?** Telefoons en PC hoeven **niet op hetzelfde wifi** te zitten: een telefoon op 4G/5G of een ander netwerk werkt ook, want iedereen praat met de server op internet (`wss://minigame-madness.onrender.com`). Schoolwifi blokkeert vaak verkeer tussen apparaten, maar dit omzeilt dat.
+**Waarom een server online?** Telefoons en PC hoeven **niet op hetzelfde wifi** te zitten: een telefoon op 4G/5G of een ander netwerk werkt ook, want iedereen praat met de server op internet (`wss://minigame-madness-06au.onrender.com`). Schoolwifi blokkeert vaak verkeer tussen apparaten, maar dit omzeilt dat.
 
 **Waarom geen Bluetooth?** Op iPhones kan een website geen Bluetooth gebruiken (geen Web Bluetooth in Safari), op Android moet de PC zich als Bluetooth-apparaat voordoen (lastig in Unity) en moet elke telefoon apart koppelen. Dan zou je een echte app nodig hebben; via internet werkt het met alleen een QR-code.
 
@@ -126,7 +126,7 @@ Gewoon Unity op Play drukken: de standaard is de online server. Scan de QR-code,
 ### Online server checken
 ```bash
 cd server
-npm run test:online     # dezelfde test als npm test, maar tegen wss://minigame-madness.onrender.com
+npm run test:online     # dezelfde test als npm test, maar tegen wss://minigame-madness-06au.onrender.com
 ```
 
 ### Automatische test zonder telefoons (bots)
@@ -140,12 +140,12 @@ Bouwen kan via menu **Minigame Madness → Build Windows** (of batchmode: `Unity
 
 Bots tegen de online server (kamercode uit de lobby of de Unity-log):
 ```bash
-node test/fake-phones.js 3 wss://minigame-madness.onrender.com ABCD
+node test/fake-phones.js 3 wss://minigame-madness-06au.onrender.com ABCD
 ```
 
 ## Online zetten (Render)
 
-**Staat al online:** https://minigame-madness.onrender.com (Unity gebruikt `wss://minigame-madness.onrender.com`).
+**Staat al online:** https://minigame-madness-06au.onrender.com (Unity gebruikt `wss://minigame-madness-06au.onrender.com`).
 Render deployt automatisch opnieuw bij elke push naar `main`. Na een server-wijziging: even wachten en dan `npm run test:online`.
 
 Zelf opnieuw opzetten (bijv. eigen account):
@@ -153,14 +153,16 @@ Zelf opnieuw opzetten (bijv. eigen account):
    (Of handmatig: *New Web Service*, Root Directory `server`, Build `npm install`, Start `npm start`.)
 2. Zet de nieuwe URL in `Config.cs` → `OnlineServerUrl` (met `wss://`).
 
-⚠️ Gratis Render-servers slapen na 15 min zonder verkeer; de eerste verbinding kan ~30-60 sec duren. Unity blijft het automatisch opnieuw proberen. Tip: open https://minigame-madness.onrender.com even in je browser vóór de les.
+⚠️ Gratis Render-servers slapen na 15 min zonder verkeer; de eerste verbinding kan ~30-60 sec duren. Unity blijft het automatisch opnieuw proberen. Tip: open https://minigame-madness-06au.onrender.com even in je browser vóór de les.
 
 ⚠️ Achter de proxy van Render merkt de server pas **~10 sec later** dat een verbinding dicht is. Daarom sturen de controller (bij `pagehide`) en Unity (bij afsluiten) eerst zelf `{type:"leave"}`. Valt een telefoon echt weg (batterij leeg), dan duurt het dus ~10 sec voordat Unity het ziet.
 
 ## Vertraging
 
-Een tik gaat: telefoon → server → Unity. Gemeten op 2026-12-01 met de server in **Oregon (VS)**: **~165 ms** per tik (2x de oceaan over).
-- **Grootste winst: server in Frankfurt.** `render.yaml` heeft nu `region: frankfurt`, maar Render kan de regio van een bestaande service niet veranderen: verwijder de oude service en maak hem opnieuw aan via *New → Blueprint* (zelfde naam = zelfde URL, anders `Config.OnlineServerUrl` aanpassen).
+Een tik gaat: telefoon → server → Unity. Gemeten op 2026-12-01:
+- Server in **Oregon (VS)**: **~165 ms** per tik (2x de oceaan over).
+- Server in **Frankfurt** (nu): **~21 ms** per tik (gemeten vanuit Nederland).
+- Opnieuw opzetten? Houd `region: frankfurt` in `render.yaml`. Render kan de regio van een bestaande service niet veranderen; dan moet je hem verwijderen en opnieuw aanmaken (*New → Blueprint*) en de nieuwe URL in `Config.OnlineServerUrl` zetten.
 - Telefoon toont rechtsboven zijn ping (groen < 80 ms, geel < 180, rood erboven); de lobby toont de ping van Unity.
 - In code al gedaan: knoppen reageren op `pointerdown`; joystick stuurt een verandering meteen (max 30x/sec) i.p.v. op een vaste 50 ms-timer; `PartyServer` verwerkt berichten vóór de game-scripts (`DefaultExecutionOrder(-100)`).
 - Nog lager: server op je eigen PC (zelfde wifi nodig) → ~5-20 ms. Nog niet ingebouwd.
@@ -214,10 +216,9 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 - 8 minigames (zie tabel), alle 8 automatisch getest met 4 bots
 - Controller liggend, met ping-meter
 - Volledig potje automatisch getest met 3 en 4 bots (geen fouten)
-- Server online op Render; Unity gebruikt die standaard → telefoons hoeven niet op hetzelfde wifi
+- Server online op Render in Frankfurt (~21 ms per tik); Unity gebruikt die standaard → telefoons hoeven niet op hetzelfde wifi
 
 **Nog te doen / ideeën:**
-- **Vertraging:** Render-server opnieuw aanmaken in regio **Frankfurt** (zie "Vertraging"); nu ~165 ms per tik, in Frankfurt naar verwachting ~20-30 ms
 - Art: stijl staat in `art/` (gummy blobs); nog omzetten naar PNG-sprites en in Unity gebruiken
 - Geluid en muziek
 - Testen op echte telefoons (vooral iPhone: trillen werkt daar niet, gyro vraagt toestemming)
@@ -227,6 +228,10 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 ## Changelog
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
+
+### 2026-12-01 — Server verhuisd naar Frankfurt: 165 ms → 21 ms
+- **Waarom:** de eerste Render-service stond in Oregon (VS); elke tik ging 2x de oceaan over (~165 ms). Opnieuw aangemaakt in Frankfurt: gemeten **~21 ms** per tik (mediaan van 15 taps).
+- Nieuwe URL: `https://minigame-madness-06au.onrender.com` (de oude `minigame-madness.onrender.com` is weg). Aangepast in `Config.cs`, `package.json` (`test:online`), `fake-phones.js` en de README.
 
 ### 2026-12-01 — Art style: gummy blobs (stijlgids + SVG's)
 - **Waarom:** eerste stap naar echte art. Eerst een stijl afspreken en laten zien, pas daarna in Unity zetten.

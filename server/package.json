@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node test/smoke-test.js",
-    "test:online": "node -e \"process.env.SERVER_URL='wss://minigame-madness.onrender.com';require('./test/smoke-test.js')\""
+    "test:online": "node -e \"process.env.SERVER_URL='wss://minigame-madness-06au.onrender.com';require('./test/smoke-test.js')\""
   },
   "engines": {
     "node": ">=18"
