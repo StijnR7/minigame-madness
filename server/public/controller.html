@@ -215,6 +215,10 @@ $("join-knop").addEventListener("click", verbind);
 $("naam").addEventListener("keydown", (e) => e.key === "Enter" && verbind());
 $("opnieuw-knop").addEventListener("click", () => { toonScherm("join"); verbind(); });
 
+// Pagina dicht/ververst: meteen afmelden. Anders ziet de server het (achter Render) pas ~10 sec later,
+// en krijg je na een refresh een andere plek/kleur.
+window.addEventListener("pagehide", () => stuur({ type: "leave" }));
+
 // Scherm aan houden tijdens het spelen (werkt niet in elke browser)
 async function vraagWakeLock() {
   try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch {}

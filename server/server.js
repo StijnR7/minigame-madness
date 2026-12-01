@@ -106,6 +106,15 @@ wss.on("connection", (ws) => {
     const room = rooms.get(ws.code);
     if (!room) return;
 
+    // --- Expliciet afmelden (telefoon of Unity sluit af) ---
+    // Achter de proxy van Render komt een 'close' pas ~10 sec later binnen.
+    // Met dit bericht ruimen we meteen op.
+    if (msg.type === "leave") {
+      disconnect(ws);
+      ws.close();
+      return;
+    }
+
     // --- Telefoon -> Unity: alles doorsturen met id erbij ---
     if (ws.role === "player") {
       msg.id = ws.playerId;
@@ -125,25 +134,31 @@ wss.on("connection", (ws) => {
     }
   });
 
-  ws.on("close", () => {
-    const room = rooms.get(ws.code);
-    if (!room) return;
-
-    if (ws.role === "host") {
-      // Host weg = kamer weg. Spelers krijgen een foutmelding.
-      for (const p of room.players.values()) {
-        send(p.ws, { type: "error", text: "Het grote scherm is weggevallen" });
-        p.ws.close();
-      }
-      rooms.delete(ws.code);
-      console.log(`Kamer ${ws.code} opgeruimd`);
-    } else if (ws.role === "player") {
-      room.players.delete(ws.playerId);
-      send(room.host, { type: "leave", id: ws.playerId });
-      console.log(`Speler #${ws.playerId} verliet ${ws.code}`);
-    }
-  });
+  ws.on("close", () => disconnect(ws));
 });
+
+// Speler of host weghalen. Kan 2x aangeroepen worden (eerst 'leave', later 'close'),
+// daarom de 'gone'-vlag: de tweede keer doen we niks.
+function disconnect(ws) {
+  if (ws.gone) return;
+  ws.gone = true;
+  const room = rooms.get(ws.code);
+  if (!room) return;
+
+  if (ws.role === "host") {
+    // Host weg = kamer weg. Spelers krijgen een foutmelding.
+    for (const p of room.players.values()) {
+      send(p.ws, { type: "error", text: "Het grote scherm is weggevallen" });
+      p.ws.close();
+    }
+    rooms.delete(ws.code);
+    console.log(`Kamer ${ws.code} opgeruimd`);
+  } else if (ws.role === "player") {
+    room.players.delete(ws.playerId);
+    send(room.host, { type: "leave", id: ws.playerId });
+    console.log(`Speler #${ws.playerId} verliet ${ws.code}`);
+  }
+}
 
 // Elke 25 sec een ping: dode verbindingen opruimen en voorkomen dat
 // proxies (zoals bij Render) een stille verbinding dichtgooien.

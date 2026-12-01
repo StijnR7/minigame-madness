@@ -45,7 +45,8 @@ public class PartyServer : MonoBehaviour
 
     async void Connect()
     {
-        Status = "Verbinden met " + serverUrl + "...";
+        // Gratis Render-server slaapt na 15 min; wakker worden duurt soms ~1 minuut
+        Status = "Verbinden met server... (kan tot 1 minuut duren)";
         ws = new WebSocket(serverUrl);
         ws.OnOpen += () => Send(new Msg { type = "host" }); // vraag een kamer aan
         ws.OnMessage += bytes => Handle(Encoding.UTF8.GetString(bytes));
@@ -54,7 +55,7 @@ public class PartyServer : MonoBehaviour
         {
             RoomCode = null;
             if (quitting) return;
-            Status = "Geen verbinding met server, opnieuw proberen...";
+            Status = "Geen verbinding met server, opnieuw proberen... (check internet)";
             OnDisconnected?.Invoke();
             // Na 3 sec opnieuw proberen (gratis Render-server kan ~30 sec nodig hebben om wakker te worden)
             CancelInvoke(nameof(Connect));
@@ -116,6 +117,7 @@ public class PartyServer : MonoBehaviour
     void OnApplicationQuit()
     {
         quitting = true;
+        Send(new Msg { type = "leave" }); // server ruimt de kamer meteen op (anders pas ~10 sec later)
         if (ws != null) _ = ws.Close();
     }
 }

@@ -32,7 +32,9 @@ Korte minigames (30-60 sec) achter elkaar, punten na elke game, podium aan het e
 - **Controller** (`server/public/controller.html`): één HTML-bestand. Toont layouts (`wait`, `button`, `joystick`, `buttons4`, `gyro`) die Unity kiest.
 - **Unity** (`unity/MinigameMadness/`): de echte game. `PartyServer` praat met de server, `GameManager` regelt lobby → minigames → podium.
 
-**Waarom een server online?** Schoolwifi blokkeert vaak verkeer tussen apparaten. Als telefoons én Unity allebei met een server op internet praten, werkt het altijd.
+**Waarom een server online?** Telefoons en PC hoeven **niet op hetzelfde wifi** te zitten: een telefoon op 4G/5G of een ander netwerk werkt ook, want iedereen praat met de server op internet (`wss://minigame-madness.onrender.com`). Schoolwifi blokkeert vaak verkeer tussen apparaten, maar dit omzeilt dat.
+
+**Waarom geen Bluetooth?** Op iPhones kan een website geen Bluetooth gebruiken (geen Web Bluetooth in Safari), op Android moet de PC zich als Bluetooth-apparaat voordoen (lastig in Unity) en moet elke telefoon apart koppelen. Dan zou je een echte app nodig hebben; via internet werkt het met alleen een QR-code.
 
 **Waarom maakt de server de QR-code (en niet ZXing in Unity)?** Dan hoeft Unity geen extra DLL te hebben; Unity downloadt gewoon een plaatje. Minder gedoe.
 
@@ -86,6 +88,8 @@ npm start         # server op http://localhost:3000
 
 Tip: in Chrome DevTools (F12) → device toolbar kun je een telefoon nadoen.
 
+> **Let op:** Unity gebruikt standaard de **online** server (`Config.OnlineServerUrl`). Voor stap 2/3 met je lokale server: zet in `Assets/Scripts/Net/Config.cs` `DefaultServerUrl = LocalServerUrl`, of start een build met `-server ws://localhost:3000`. Of sla `npm start` over en test gewoon tegen de online server.
+
 ### Stap 2: Unity ontvangt input
 1. `npm start` in `server/`.
 2. Open in Unity de scène `Assets/Scenes/TestInput.unity` en druk op Play.
@@ -94,12 +98,17 @@ Tip: in Chrome DevTools (F12) → device toolbar kun je een telefoon nadoen.
 ### Stap 3: het hele spel
 1. `npm start` in `server/`.
 2. Open `Assets/Scenes/Main.unity`, druk op Play.
-3. Scan de QR-code met je telefoon (telefoon en PC op hetzelfde netwerk, en vervang `localhost` door het IP-adres van je PC in `Config.cs`), of open de link in browsertabs.
+3. Open de link uit de lobby in een paar browsertabs (of scan de QR, maar met een lokale server moet de telefoon dan op hetzelfde wifi zitten).
 4. Druk op **spatie** om te starten.
 
-### Testen met echte telefoons op school
-Gebruik de online server (zie Render hieronder) en zet in `Assets/Scripts/Net/Config.cs`:
-`DefaultServerUrl = "wss://<jouw-app>.onrender.com"`.
+### Testen met echte telefoons (school, thuis, 4G)
+Gewoon Unity op Play drukken: de standaard is de online server. Scan de QR-code, klaar. Telefoons mogen op elk netwerk zitten.
+
+### Online server checken
+```bash
+cd server
+npm run test:online     # dezelfde test als npm test, maar tegen wss://minigame-madness.onrender.com
+```
 
 ### Automatische test zonder telefoons (bots)
 ```bash
@@ -110,15 +119,24 @@ Daarna Unity (of een build) starten met `-server ws://localhost:3998 -autostart 
 Bouwen kan via menu **Minigame Madness → Build Windows** (of batchmode: `Unity.exe -batchmode -quit -projectPath unity/MinigameMadness -executeMethod ProjectSetup.BuildWindows`).
 `-autostart` start het spel bij 2+ spelers en sluit na het podium af; `-screenshots` maakt elke 1,5 sec een screenshot. Fouten staan in het `-logFile`.
 
+Bots tegen de online server (kamercode uit de lobby of de Unity-log):
+```bash
+node test/fake-phones.js 3 wss://minigame-madness.onrender.com ABCD
+```
+
 ## Online zetten (Render)
 
-1. Push deze repo naar GitHub.
-2. Ga naar [render.com](https://render.com) → *New* → *Blueprint* → kies de repo. `render.yaml` regelt de rest (map `server`, `npm install`, `npm start`).
-   (Of handmatig: *New Web Service*, Root Directory `server`, Build `npm install`, Start `npm start`.)
-3. Je krijgt een URL zoals `https://minigame-madness.onrender.com`. Zet in Unity `Config.cs` → `wss://minigame-madness.onrender.com`.
-4. Of start een build met `MinigameMadness.exe -server wss://minigame-madness.onrender.com`.
+**Staat al online:** https://minigame-madness.onrender.com (Unity gebruikt `wss://minigame-madness.onrender.com`).
+Render deployt automatisch opnieuw bij elke push naar `main`. Na een server-wijziging: even wachten en dan `npm run test:online`.
 
-⚠️ Gratis Render-servers slapen na 15 min zonder verkeer; de eerste verbinding kan ~30-60 sec duren. Unity blijft het automatisch opnieuw proberen. Tip: open de URL even in je browser vóór de les.
+Zelf opnieuw opzetten (bijv. eigen account):
+1. [render.com](https://render.com) → *New* → *Blueprint* → kies de repo. `render.yaml` regelt de rest (map `server`, `npm install`, `npm start`).
+   (Of handmatig: *New Web Service*, Root Directory `server`, Build `npm install`, Start `npm start`.)
+2. Zet de nieuwe URL in `Config.cs` → `OnlineServerUrl` (met `wss://`).
+
+⚠️ Gratis Render-servers slapen na 15 min zonder verkeer; de eerste verbinding kan ~30-60 sec duren. Unity blijft het automatisch opnieuw proberen. Tip: open https://minigame-madness.onrender.com even in je browser vóór de les.
+
+⚠️ Achter de proxy van Render merkt de server pas **~10 sec later** dat een verbinding dicht is. Daarom sturen de controller (bij `pagehide`) en Unity (bij afsluiten) eerst zelf `{type:"leave"}`. Valt een telefoon echt weg (batterij leeg), dan duurt het dus ~10 sec voordat Unity het ziet.
 
 ## Nieuwe minigame maken
 
@@ -143,6 +161,7 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 | server → telefoon | `{type:"welcome", id, name}` | je id (1-4, bepaalt je kleur) |
 | server → telefoon | `{type:"error", text}` | kamer vol / niet gevonden / host weg |
 | server → Unity | `{type:"join", id, name}` / `{type:"leave", id}` | speler komt/gaat |
+| telefoon/Unity → server | `{type:"leave"}` | ik stop (meteen opruimen, i.p.v. ~10 sec wachten op Render) |
 | telefoon → Unity | `{type:"input", action:"tap"}` | knop (button-layout of DASH) |
 | telefoon → Unity | `{type:"input", action:"move", x, y}` | joystick, -1..1, y omhoog = +, ~20x/sec, 0,0 bij loslaten |
 | telefoon → Unity | `{type:"input", action:"choice", value}` | buttons4, 0-3 |
@@ -166,17 +185,25 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 - Unity: `PartyServer`, lobby met QR, `GameManager`, tussenstand, podium met confetti
 - Minigames: Tap Race, Quick Draw, Bumper Arena
 - Volledig potje automatisch getest met 3 en 4 bots (geen fouten)
+- Server online op Render; Unity gebruikt die standaard → telefoons hoeven niet op hetzelfde wifi
 
 **Nog te doen / ideeën:**
 - Echte art, models, geluid en muziek
 - Testen op echte telefoons (vooral iPhone: trillen werkt daar niet, gyro vraagt toestemming)
-- Server deployen op Render en `Config.cs` aanpassen
 - Volgende minigames: Don't Press, Balance Bridge (gyro), Memory Flash (buttons4), Odd One Out, Higher or Lower, Hot Potato Bomb, Draw It Fast
 - Als de server wegvalt tijdens een potje, moeten spelers opnieuw scannen (nieuwe kamercode)
 
 ## Changelog
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
+
+### 2026-12-01 — Online server (Render), geen zelfde wifi meer nodig
+- **Waarom:** spelers moeten mee kunnen doen zonder op hetzelfde wifi te zitten (4G, ander netwerk). Bluetooth is overwogen maar valt af: werkt niet in iPhone-browsers en vraagt koppelen per telefoon.
+- Server draait op https://minigame-madness.onrender.com. `Config.cs` gebruikt nu standaard `wss://minigame-madness.onrender.com` (`LocalServerUrl` blijft beschikbaar voor lokaal testen).
+- **Nieuw bericht `{type:"leave"}`**: online bleek dat Render een gesloten verbinding pas ~10 sec later doorgeeft. Daardoor kreeg een telefoon na een refresh een andere plek/kleur. Nu meldt de controller zich af bij `pagehide` en Unity bij afsluiten; de server ruimt dan meteen op (`disconnect()` in `server.js`, mag dubbel aangeroepen worden).
+- `npm run test:online` test de online server; de smoke-test wacht nu "tot het binnen is" (max 5 sec) i.p.v. vaste tijden, omdat internet trager is dan localhost.
+- `fake-phones.js` kan ook een kamer op de online server joinen.
+- Lobby-tekst zegt nu dat verbinden tot 1 minuut kan duren (Render-server die wakker wordt).
 
 ### 2026-12-01 — Eerste versie
 - **Server** (`server/server.js`): kamers met 4-letter code (zonder I/O, makkelijk leesbaar), max 4 spelers met id 1-4 (laagste vrije plek, zodat een telefoon na een refresh meestal zijn oude plek/kleur terugkrijgt), doorsturen telefoon↔Unity, opruimen bij disconnect, ping elke 25 sec (anders sluit Render stille verbindingen). QR-code endpoint `/qr.png` zodat Unity geen QR-library nodig heeft.

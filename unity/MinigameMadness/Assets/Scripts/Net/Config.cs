@@ -3,11 +3,18 @@ using System;
 // Instellingen op één plek.
 public static class Config
 {
-    // Lokaal testen: "ws://localhost:3000"
-    // Online (Render): "wss://jouw-app-naam.onrender.com"  (let op: wss, met s!)
-    public const string DefaultServerUrl = "ws://localhost:3000";
+    // Standaard: de online server op Render. Werkt overal: telefoons mogen op 4G/5G
+    // of een ander wifi-netwerk zitten dan de PC (ze praten allebei met de server op internet).
+    // Let op: wss (met s) = beveiligde verbinding, nodig voor https-sites.
+    public const string OnlineServerUrl = "wss://minigame-madness.onrender.com";
 
-    // In een build kun je de server ook meegeven: MinigameMadness.exe -server wss://...
+    // Lokaal testen (server/ 'npm start' op je eigen PC): zet DefaultServerUrl op LocalServerUrl,
+    // of start met -server ws://localhost:3000
+    public const string LocalServerUrl = "ws://localhost:3000";
+
+    public const string DefaultServerUrl = OnlineServerUrl;
+
+    // In een build kun je de server ook meegeven: MinigameMadness.exe -server ws://localhost:3000
     public static string ServerUrl
     {
         get

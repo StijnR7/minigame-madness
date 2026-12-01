@@ -10,6 +10,7 @@ Lees eerst `README.md` (architectuur, protocol, teststappen, changelog).
 - **Art minimaal houden**: gebruik `Art.Spawn` (vierkantjes/rondjes) en de gegenereerde geluiden in `Juice.cs`. Geen echte art/models toevoegen tenzij daarom gevraagd wordt; die komen later.
 
 ## Belangrijke afspraken in de code
+- Unity praat standaard met de online server (`Config.OnlineServerUrl`). Spelers hoeven dus niet op hetzelfde wifi. Lokaal testen: `-server ws://localhost:<poort>`.
 - Unity-versie: **6000.2.3f1**. Alles wordt in code opgebouwd (geen prefabs); `GameBootstrap` start het spel bij Play.
 - Berichtformaat: één `Msg`-klasse (JsonUtility). Nieuw veld nodig? Voeg het toe aan `Msg.cs` én documenteer het in de protocol-tabel in de README.
 - Spelerkleuren staan in `PlayerInfo.cs` én `server/public/controller.html` — houd ze gelijk.
@@ -17,6 +18,6 @@ Lees eerst `README.md` (architectuur, protocol, teststappen, changelog).
 - Commit nooit `Library/`, `Builds/`, `node_modules/` (staat in `.gitignore`). Commit wél de `.meta`-bestanden.
 
 ## Testen voordat je klaar bent
-- Server: `cd server && npm test`.
+- Server: `cd server && npm test` (lokaal). Server-wijziging gepusht? Render deployt automatisch; daarna `npm run test:online`.
 - Unity compileren zonder editor-venster: `Unity.exe -batchmode -quit -projectPath unity/MinigameMadness -executeMethod ProjectSetup.BuildWindows -logFile build.log` en zoek naar `error CS`.
 - Heel spel met bots: `node server/test/fake-phones.js 3 3998` en dan `unity/MinigameMadness/Builds/Windows/MinigameMadness.exe -server ws://localhost:3998 -autostart -screenshots <map> -screen-fullscreen 0 -logFile player.log`. Check de log op exceptions en bekijk de screenshots.
