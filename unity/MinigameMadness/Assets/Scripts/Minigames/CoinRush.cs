@@ -23,6 +23,7 @@ public class CoinRush : Minigame
         public Vector2 input;
         public float nextDash, dashUntil;
         public int coins;
+        public SpriteRenderer animal;
     }
 
     class Coin
@@ -51,7 +52,8 @@ public class CoinRush : Minigame
         {
             var p = Players[i];
             var pos = new Vector2(i % 2 == 0 ? -6f : 6f, i < 2 ? 2.5f : -2.5f);
-            var sr = Art.Spawn(p.name, Art.Circle, p.Color, pos, Vector2.one * 0.9f, transform, 2);
+            var sr = Art.SpawnPlayer(p, pos, 1.15f, transform, 2);
+            Avatar(p, sr);
             var rb = sr.gameObject.AddComponent<Rigidbody2D>();
             rb.gravityScale = 0;
             rb.linearDamping = 4f;
@@ -61,7 +63,7 @@ public class CoinRush : Minigame
             col.radius = 0.5f;
             sr.gameObject.AddComponent<CollisionRelay>().onHit = OnBump;
 
-            var r = new Runner { player = p, rb = rb };
+            var r = new Runner { player = p, rb = rb, animal = sr };
             runners[p.id] = r;
             byCollider[col] = r;
 
@@ -121,7 +123,7 @@ public class CoinRush : Minigame
                 UpdateScore(r);
                 Popup.AtWorld("+" + c.value, c.t.position, c.value > 1 ? Hud.Yellow : Color.white, c.value > 1 ? 70 : 44);
                 Juice.Play(c.value > 1 ? Sound.Good : Sound.Tap, 1.3f + Random.Range(0f, 0.3f), 0.35f);
-                if (c.value > 1) { Juice.Shake(0.15f, 0.1f); Server.Vibrate(r.player.id, 120); }
+                if (c.value > 1) { Juice.Shake(0.15f, 0.1f); Server.Vibrate(r.player.id, 120); Art.FlashFace(r.animal, Face.Blij, 0.6f); }
                 else Server.Vibrate(r.player.id, 20);
             }
         }
@@ -153,6 +155,8 @@ public class CoinRush : Minigame
             SpawnCoin(spot, 1);
         }
         Popup.AtWorld("-" + lost, victim.rb.position + Vector2.up, new Color(1f, 0.3f, 0.3f), 60);
+        Art.FlashFace(victim.animal, Face.Geschrokken, 0.7f);
+        Art.FlashFace(attacker.animal, Face.Blij, 0.7f);
         Juice.Shake(0.25f, 0.15f);
         Juice.Play(Sound.Hit, 1f, 0.6f);
         Server.Vibrate(victim.player.id, 250);

@@ -40,6 +40,13 @@ public abstract class Minigame : MonoBehaviour
     protected PartyServer Server => PartyServer.Instance;
 
     Text timerText;
+    readonly Dictionary<int, Component> avatars = new Dictionary<int, Component>();
+
+    /// <summary>
+    /// Meld het dier van een speler aan (SpriteRenderer of Image van Art.SpawnPlayer/SpawnRider).
+    /// Aan het eind kijkt de winnaar dan blij en de laatste verdrietig.
+    /// </summary>
+    protected void Avatar(PlayerInfo p, Component animal) => avatars[p.id] = animal;
 
     // --- Wordt aangeroepen door GameManager ---
 
@@ -94,6 +101,16 @@ public abstract class Minigame : MonoBehaviour
         if (!IsRunning) return;
         IsRunning = false;
         CalculatePoints();
+        // Winnaar blij, laatste verdrietig
+        if (Points.Count > 0)
+        {
+            int best = Points.Values.Max(), worst = Points.Values.Min();
+            foreach (var kv in avatars)
+            {
+                int pts = Points.TryGetValue(kv.Key, out int v) ? v : 0;
+                Art.SetFace(kv.Value, pts == best ? Face.Blij : pts == worst && Players.Count > 1 ? Face.Verdrietig : Face.Normaal);
+            }
+        }
         Popup.AtScreen("KLAAR!", Vector2.zero, Hud.Yellow, 160);
         Juice.Shake(0.3f, 0.3f);
         Juice.Play(Sound.Win);

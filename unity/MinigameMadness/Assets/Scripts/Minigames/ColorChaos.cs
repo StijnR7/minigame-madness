@@ -21,6 +21,7 @@ public class ColorChaos : Minigame
     readonly Dictionary<int, Text> scoreTexts = new Dictionary<int, Text>();
     readonly Dictionary<int, Transform> tiles = new Dictionary<int, Transform>();
     readonly HashSet<int> answered = new HashSet<int>();
+    readonly Dictionary<int, Image> animals = new Dictionary<int, Image>();
     Text word;
     int inkColor = -1; // -1 = er staat niks (tussen rondes)
     int correctCount;
@@ -34,8 +35,10 @@ public class ColorChaos : Minigame
             score[p.id] = 0;
             float x = (i - (Players.Count - 1) / 2f) * 420f;
             var tile = Hud.Box(ui, p.Color, Hud.Bottom, new Vector2(x, 170), new Vector2(380, 180));
-            Hud.Label(tile.transform, p.name, 44, Hud.Center, new Vector2(0, 45), Color.black);
-            scoreTexts[p.id] = Hud.Label(tile.transform, "0", 72, Hud.Center, new Vector2(0, -25), Color.black);
+            Hud.Label(tile.transform, p.name, 44, Hud.Center, new Vector2(60, 45), Color.black);
+            scoreTexts[p.id] = Hud.Label(tile.transform, "0", 72, Hud.Center, new Vector2(60, -25), Color.black);
+            animals[p.id] = Art.PlayerImage(tile.transform, p, new Vector2(0, 0.5f), new Vector2(85, 15), 160);
+            Avatar(p, animals[p.id]);
             tiles[p.id] = tile.transform;
         }
     }
@@ -75,6 +78,7 @@ public class ColorChaos : Minigame
             int points = Mathf.Max(1, 3 - correctCount);
             correctCount++;
             score[p.id] += points;
+            Art.FlashFace(animals[p.id], Face.Blij, 0.6f);
             Popup.AtScreen("+" + points, PopupPos(p), Hud.Yellow, 70);
             Juice.Play(Sound.Good, 1f + correctCount * 0.1f, 0.35f);
             Server.Vibrate(p.id, 40);
@@ -82,6 +86,7 @@ public class ColorChaos : Minigame
         else
         {
             score[p.id] -= 1;
+            Art.FlashFace(animals[p.id], Face.Geschrokken, 0.6f);
             Popup.AtScreen("FOUT", PopupPos(p), new Color(1f, 0.3f, 0.3f), 60);
             Juice.Play(Sound.Bad, 1f, 0.3f);
             Juice.Shake(0.1f, 0.1f);

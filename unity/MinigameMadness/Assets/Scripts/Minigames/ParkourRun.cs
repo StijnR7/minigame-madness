@@ -84,8 +84,10 @@ public class ParkourRun : Minigame
                 run.views.Add(sr.transform);
             }
 
-            run.body = Art.Spawn(p.name, Art.Square, p.Color, new Vector2(PlayerX, ground + Size / 2), Vector2.one * Size, transform, 5).transform;
-            Art.Spawn("Oog", Art.Square, Color.white, new Vector2(0.2f, 0.15f), new Vector2(0.25f, 0.25f), run.body, 6);
+            // Dier iets groter dan de botsing-maat (Size), dan voelt het eerlijk
+            var animal = Art.SpawnPlayer(p, new Vector2(PlayerX, ground + Size / 2), Size * 1.3f, transform, 5);
+            run.body = animal.transform;
+            Avatar(p, animal);
 
             run.distText = Hud.Label(ui, "", 40, new Vector2(1, 0.5f), Vector2.zero, p.Color, TextAnchor.MiddleRight);
             run.distText.rectTransform.position = Camera.main.WorldToScreenPoint(new Vector2(9.3f, laneTop - 0.45f));
@@ -186,6 +188,7 @@ public class ParkourRun : Minigame
     void Hit(Runner r, string text, float stun)
     {
         r.stunUntil = Time.time + stun;
+        Art.FlashFace(r.body, Face.Geschrokken, stun + 0.2f);
         r.speed = 0;
         Popup.AtWorld(text, r.body.position + Vector3.up * 0.8f, r.player.Color, 50);
         Juice.Shake(0.15f, 0.12f);
@@ -196,11 +199,12 @@ public class ParkourRun : Minigame
     void Draw(Runner r)
     {
         // Poppetje: draait rond bij een dubbele sprong, zakt weg in een gat
-        float bodyY = r.groundY + Size / 2 + r.y;
+        float bodyY = r.groundY + Size * 0.62f + r.y;
         r.body.position = new Vector3(PlayerX, bodyY, 0);
         r.body.rotation = r.jumps == 2 ? Quaternion.Euler(0, 0, -r.vy * 25f) : Quaternion.identity;
         var sr = r.body.GetComponent<SpriteRenderer>();
-        sr.color = Time.time < r.stunUntil && Time.time % 0.15f < 0.075f ? Color.white : r.player.Color; // knipperen als je geraakt bent
+        bool blink = Time.time < r.stunUntil && Time.time % 0.15f < 0.075f; // knipperen als je geraakt bent
+        sr.color = new Color(1, 1, 1, blink ? 0.35f : 1f);
 
         // Obstakels schuiven langs (alleen tekenen wat in beeld is)
         for (int i = 0; i < course.Count; i++)

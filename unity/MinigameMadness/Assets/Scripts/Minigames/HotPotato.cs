@@ -36,7 +36,8 @@ public class HotPotato : Minigame
             var p = Players[i];
             float a = i * Mathf.PI * 2f / Players.Count + Mathf.PI / 2f;
             var pos = new Vector2(Mathf.Cos(a) * 5.5f, Mathf.Sin(a) * 3f);
-            seats[p.id] = Art.Spawn(p.name, Art.Circle, p.Color, pos, Vector2.one * 1.6f, transform, 1).transform;
+            seats[p.id] = Art.SpawnPlayer(p, pos, 1.9f, transform, 1).transform;
+            Avatar(p, seats[p.id]);
             var label = Hud.Label(ui, p.name, 44, Vector2.zero, Vector2.zero, p.Color);
             label.rectTransform.position = Camera.main.WorldToScreenPoint(pos + Vector2.down * 1.3f);
         }
@@ -55,7 +56,10 @@ public class HotPotato : Minigame
 
     void GiveTo(PlayerInfo p, bool instant = false)
     {
+        // Oude houder rustig, nieuwe houder schrikt
+        if (holder != null && alive.Contains(holder)) Art.SetFace(seats[holder.id], Face.Normaal);
         holder = p;
+        Art.SetFace(seats[p.id], Face.Geschrokken);
         Server.SendFeedback(p.id, "JIJ HEBT DE BOM! 💣\nTIK!");
         Server.Vibrate(p.id, 150);
         if (flight != null) StopCoroutine(flight);
@@ -115,7 +119,8 @@ public class HotPotato : Minigame
         flying = false;
         alive.Remove(victim);
         eliminated.Add(victim.id);
-        seats[victim.id].GetComponent<SpriteRenderer>().color = new Color(0.25f, 0.25f, 0.25f);
+        seats[victim.id].GetComponent<SpriteRenderer>().color = new Color(0.45f, 0.45f, 0.45f); // grijs = af
+        Art.SetFace(seats[victim.id], Face.Verdrietig);
         bomb.gameObject.SetActive(false);
         Popup.AtWorld("BOEM!", seats[victim.id].position + Vector3.up, Hud.Yellow, 120);
         Juice.Shake(0.6f, 0.4f);

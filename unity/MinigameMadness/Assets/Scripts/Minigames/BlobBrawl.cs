@@ -51,8 +51,8 @@ public class BlobBrawl : Minigame
         {
             var p = Players[i];
             var pos = new Vector2(-4.5f + i * 3f, -2f);
-            var sr = Art.Spawn(p.name, Art.Circle, p.Color, pos, Vector2.one * 0.9f, transform, 3);
-            Art.Spawn("Oog", Art.Circle, Color.white, new Vector2(0.18f, 0.12f), Vector2.one * 0.28f, sr.transform, 4);
+            var sr = Art.SpawnPlayer(p, pos, 1.15f, transform, 3);
+            Avatar(p, sr);
             var fist = Art.Spawn("Vuist", Art.Circle, Color.Lerp(p.Color, Color.white, 0.5f), Vector2.zero, Vector2.one * 0.5f, transform, 6).transform;
             fist.gameObject.SetActive(false);
 
@@ -148,6 +148,7 @@ public class BlobBrawl : Minigame
             Juice.Shake(Mathf.Min(0.08f + t.damage * 0.003f, 0.5f), 0.12f);
             Juice.Play(Sound.Hit, Random.Range(0.8f, 1.2f), 0.7f);
             Punchable.Punch(t.sr.transform, 0.4f);
+            Art.FlashFace(t.sr, Face.Geschrokken, 0.5f);
             Server.Vibrate(t.player.id, smash ? 300 : 120);
             Server.Vibrate(f.player.id, 40);
         }
@@ -175,8 +176,8 @@ public class BlobBrawl : Minigame
             if (f.Out) continue;
             if (f.fist.gameObject.activeSelf && Time.time > f.fistUntil) f.fist.gameObject.SetActive(false);
 
-            // Kijkrichting (oogje) en knipperen als je net bent teruggekomen
-            f.sr.transform.GetChild(0).localPosition = new Vector2(0.18f * f.facing, 0.12f);
+            // Kijkrichting (spiegelen) en knipperen als je net bent teruggekomen
+            f.sr.flipX = f.facing < 0;
             f.sr.enabled = Time.time > f.invulnUntil || Time.time % 0.2f < 0.1f;
 
             // Van het scherm af = leven kwijt
@@ -191,6 +192,7 @@ public class BlobBrawl : Minigame
     void KO(Fighter f, Vector2 pos)
     {
         f.lives--;
+        Art.FlashFace(f.sr, Face.Verdrietig, 1.5f);
         // Popup aan de rand van het scherm, waar je eraf vloog
         var edge = new Vector2(Mathf.Clamp(pos.x, -8.5f, 8.5f), Mathf.Clamp(pos.y, -4.5f, 4.5f));
         Popup.AtWorld("KO!", edge, f.player.Color, 110);

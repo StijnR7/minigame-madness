@@ -57,6 +57,9 @@ public static class Screens
 
             var row = Hud.Box(ui, p.Color, Hud.Center, new Vector2(0, y), new Vector2(1100, 115));
             Hud.Label(row.transform, $"{rank}.  {p.name}", 56, new Vector2(0, 0.5f), new Vector2(40, 0), Color.black, TextAnchor.MiddleLeft);
+            // Dier links naast de rij: 1e blij, laatste verdrietig
+            var animal = Art.PlayerImage(row.transform, p, new Vector2(0, 0.5f), new Vector2(-75, 0), 130);
+            Art.SetFace(animal, rank == 1 ? Face.Blij : rank == players.Count && players.Count > 1 ? Face.Verdrietig : Face.Normaal);
             Hud.Label(row.transform, gain > 0 ? "+" + gain : "", 50, new Vector2(1, 0.5f), new Vector2(-260, 0), Color.white, TextAnchor.MiddleRight);
             var total = Hud.Label(row.transform, (p.score - gain).ToString(), 64, new Vector2(1, 0.5f), new Vector2(-40, 0), Color.black, TextAnchor.MiddleRight);
             totals.Add((total, p.score - gain, p.score));
@@ -103,7 +106,10 @@ public static class Screens
             float h = heights[Mathf.Min(rank - 1, 3)];
             var block = Hud.Box(ui, p.Color, Hud.Bottom, new Vector2(xPos[i], h / 2 + 60), new Vector2(320, h));
             Hud.Label(block.transform, rank.ToString(), 120, Hud.Center, Vector2.zero, Color.black);
-            Hud.Label(block.transform, p.name, 54, Hud.Top, new Vector2(0, 50));
+            Hud.Label(block.transform, p.name, 54, Hud.Top, new Vector2(0, 215));
+            // Dier staat bovenop zijn blok
+            var animal = Art.PlayerImage(block.transform, p, Hud.Top, new Vector2(0, 95), 190);
+            Art.SetFace(animal, rank == 1 ? Face.Blij : rank == players.Count && players.Count > 1 ? Face.Verdrietig : Face.Normaal);
             Hud.Label(block.transform, p.score + " pt", 40, Hud.Bottom, new Vector2(0, 30), Color.black);
             Punchable.Punch(block.transform, 0.3f);
             Juice.Play(rank == 1 ? Sound.Win : Sound.Count);

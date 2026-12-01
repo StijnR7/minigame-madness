@@ -29,6 +29,7 @@ public class QuickDraw : Minigame
     readonly Dictionary<int, float> totalMs = new Dictionary<int, float>();
     readonly Dictionary<int, Text> resultTexts = new Dictionary<int, Text>();
     readonly Dictionary<int, Text> winsTexts = new Dictionary<int, Text>();
+    readonly Dictionary<int, SpriteRenderer> animals = new Dictionary<int, SpriteRenderer>();
     Text bigText, roundText;
     SpriteRenderer flash;
 
@@ -44,7 +45,8 @@ public class QuickDraw : Minigame
             wins[p.id] = 0;
             totalMs[p.id] = 0;
             float x = (i - (Players.Count - 1) / 2f) * 4.2f;
-            Art.Spawn(p.name, Art.Circle, p.Color, new Vector2(x, -1f), new Vector2(2.2f, 2.2f), transform, 1);
+            animals[p.id] = Art.SpawnPlayer(p, new Vector2(x, -0.9f), 2.6f, transform, 1);
+            Avatar(p, animals[p.id]);
             float sx = x * 100f; // 1 unit = 100 UI-pixels bij 1080p
             Hud.Label(ui, p.name, 48, Hud.Center, new Vector2(sx, -260), p.Color);
             resultTexts[p.id] = Hud.Label(ui, "", 56, Hud.Center, new Vector2(sx, -340));
@@ -61,6 +63,7 @@ public class QuickDraw : Minigame
             roundText.text = $"RONDE {round} / {Rounds}";
             reaction.Clear();
             foreach (var t in resultTexts.Values) { t.text = ""; t.color = Color.white; }
+            foreach (var a in animals.Values) Art.SetFace(a, Face.Normaal);
 
             // --- Klaar... ---
             phase = Phase.Ready;
@@ -100,6 +103,7 @@ public class QuickDraw : Minigame
             {
                 var winner = Players.First(p => p.id == valid[0].Key);
                 wins[winner.id]++;
+                Art.SetFace(animals[winner.id], Face.Blij);
                 winsTexts[winner.id].text = new string('*', wins[winner.id]);
                 bigText.text = winner.name + "!";
                 bigText.color = winner.Color;
@@ -122,6 +126,7 @@ public class QuickDraw : Minigame
         {
             reaction[p.id] = -1;
             resultTexts[p.id].text = "TE VROEG!";
+            Art.SetFace(animals[p.id], Face.Geschrokken);
             resultTexts[p.id].color = new Color(1f, 0.3f, 0.3f);
             Juice.Play(Sound.Bad);
             Juice.Shake(0.15f, 0.15f);

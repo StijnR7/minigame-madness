@@ -25,6 +25,7 @@ public class BalloonPump : Minigame
         public int taps;
         public bool popped;
         public Vector2 home;
+        public SpriteRenderer animal;
     }
 
     readonly Dictionary<int, Balloon> balloons = new Dictionary<int, Balloon>();
@@ -44,7 +45,10 @@ public class BalloonPump : Minigame
             var home = new Vector2(x, -0.5f);
             var sr = Art.Spawn(p.name, Art.Circle, p.Color, home, Vector2.one, transform, 1);
             Art.Spawn("Touwtje", Art.Square, new Color(1, 1, 1, 0.4f), new Vector2(x, -2.5f), new Vector2(0.05f, 4f), transform, 0);
-            balloons[p.id] = new Balloon { player = p, t = sr.transform, sr = sr, home = home };
+            // Dier onderaan het touwtje (houdt de ballon vast)
+            var animal = Art.SpawnPlayer(p, new Vector2(x, -3.2f), 1.3f, transform, 2);
+            Avatar(p, animal);
+            balloons[p.id] = new Balloon { player = p, t = sr.transform, sr = sr, home = home, animal = animal };
             total[p.id] = 0;
             float sx = x * 100f;
             Hud.Label(ui, p.name, 44, Hud.Center, new Vector2(sx, -400), p.Color);
@@ -90,6 +94,7 @@ public class BalloonPump : Minigame
                 Punchable.Punch(totalTexts[b.player.id].transform, 0.4f);
                 Popup.AtWorld("+" + b.taps, b.t.position + Vector3.up * 1.5f, Hud.Yellow, 70);
                 Server.SendFeedback(b.player.id, "+" + b.taps + "! 🎈");
+                Art.SetFace(b.animal, Face.Blij);
             }
             yield return new WaitForSeconds(2.5f);
         }
@@ -126,6 +131,8 @@ public class BalloonPump : Minigame
             else b.t.localScale = new Vector3(size, size * 1.15f, 1);
 
             float danger = limit > 0 ? b.taps / (float)limit : 0;
+            // Gezicht: geknapt = verdrietig, bijna te groot = geschrokken (alleen tijdens het blazen)
+            if (pumping) Art.SetFace(b.animal, b.popped ? Face.Verdrietig : danger > 0.75f ? Face.Geschrokken : Face.Normaal);
             Vector2 wobble = danger > 0.75f && !b.popped ? Random.insideUnitCircle * (danger - 0.75f) * 0.6f : Vector2.zero;
             b.t.localPosition = b.home + Vector2.up * (size * 0.5f) + wobble;
         }

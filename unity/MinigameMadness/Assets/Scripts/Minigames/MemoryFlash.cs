@@ -26,6 +26,7 @@ public class MemoryFlash : Minigame
     readonly Dictionary<int, float> totalTime = new Dictionary<int, float>();
     readonly Dictionary<int, Text> statusTexts = new Dictionary<int, Text>();
     readonly HashSet<int> alive = new HashSet<int>();
+    readonly Dictionary<int, SpriteRenderer> animals = new Dictionary<int, SpriteRenderer>();
     readonly HashSet<int> done = new HashSet<int>();   // deze ronde klaar (goed of af)
     readonly HashSet<int> failed = new HashSet<int>(); // deze ronde af
     bool inputPhase;
@@ -48,6 +49,8 @@ public class MemoryFlash : Minigame
             float x = i % 2 == 0 ? -650 : 650;
             float y = i < 2 ? 120 : -200;
             Hud.Label(ui, p.name, 52, Hud.Center, new Vector2(x, y + 50), p.Color);
+            animals[p.id] = Art.SpawnPlayer(p, new Vector2(x / 100f, (y + 150) / 100f), 1.3f, transform, 1);
+            Avatar(p, animals[p.id]);
             statusTexts[p.id] = Hud.Label(ui, "", 44, Hud.Center, new Vector2(x, y - 20));
         }
     }
@@ -142,6 +145,7 @@ public class MemoryFlash : Minigame
             roundsSurvived[p.id]++;
             totalTime[p.id] += Time.time - inputStart;
             statusTexts[p.id].text = "GOED!";
+            Art.FlashFace(animals[p.id], Face.Blij, 1f);
             statusTexts[p.id].color = Hud.Yellow;
             Punchable.Punch(statusTexts[p.id].transform, 0.4f);
             Juice.Play(Sound.Good, 1f, 0.35f);
@@ -152,6 +156,7 @@ public class MemoryFlash : Minigame
 
     void Out(int id, string reason)
     {
+        Art.SetFace(animals[id], Face.Verdrietig);
         done.Add(id);
         failed.Add(id);
         statusTexts[id].text = reason;

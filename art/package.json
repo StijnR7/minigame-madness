@@ -1,0 +1,13 @@
+{
+  "name": "minigame-madness-art",
+  "private": true,
+  "description": "Art-tools: SVG maken (generate.js) en omzetten naar PNG voor Unity (export-png.js)",
+  "scripts": {
+    "generate": "node tools/generate.js",
+    "png": "node tools/export-png.js",
+    "build": "node tools/generate.js && node tools/export-png.js"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

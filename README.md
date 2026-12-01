@@ -4,7 +4,7 @@ Lokale party game voor max 4 spelers (schoolproject, doelgroep 15-16 jaar).
 De game draait in **Unity** op een groot scherm; spelers scannen een **QR-code** en gebruiken hun **telefoon als controller** (gewone webpagina, geen app).
 Korte minigames (30-60 sec) achter elkaar, punten na elke game, podium aan het eind. Focus: snel, veel juice (screenshake, popups, trillen, geluid).
 
-> **Art is bewust minimaal** (gekleurde vierkantjes/rondjes en piepjes uit code). Mooie art/models komen later; zie [Art vervangen](#art-vervangen).
+> **Art:** de dieren, karts, bumpers, arena en achtergrond komen uit `art/` (van Andy) en staan als PNG in Unity. Speelvelden (baan, platforms, obstakels) en geluid zijn nog simpel/uit code. Zie [Art](#art).
 
 ---
 
@@ -16,7 +16,7 @@ Korte minigames (30-60 sec) achter elkaar, punten na elke game, podium aan het e
 5. [Online zetten (Render)](#online-zetten-render)
 6. [Nieuwe minigame maken](#nieuwe-minigame-maken)
 7. [Berichten (protocol)](#berichten-protocol)
-8. [Art vervangen](#art-vervangen)
+8. [Art](#art)
 9. [Status & TODO](#status--todo)
 10. [Changelog](#changelog)
 
@@ -70,14 +70,17 @@ unity/MinigameMadness/   Unity 6 project (6000.2.3f1)
   Assets/Scenes/TestInput.unity  testscène die alle input logt
   Assets/Scripts/Net/            PartyServer, Msg, Config (server-URL)
   Assets/Scripts/Core/           GameManager, Minigame (basisklasse), Lobby, Screens, PlayerInfo, GameBootstrap
-  Assets/Scripts/UI/             Hud (UI uit code), Popup, Juice (shake+geluid), Punchable, Art (vormpjes)
-  Assets/Scripts/Minigames/      8 minigames (zie "Minigames" hieronder)
+  Assets/Scripts/UI/             Hud (UI uit code), Popup, Juice (shake+geluid), Punchable, Art (plaatjes, dieren, gezichten)
+  Assets/Resources/Art/          PNG's van alle art (gemaakt door art/tools/export-png.js, niet met de hand aanpassen)
+  Assets/Editor/ArtImporter.cs   zet die PNG's automatisch goed (sprite, 1 unit breed)
+  Assets/Scripts/Minigames/      11 minigames (zie "Minigames" hieronder)
   Assets/Scripts/Test/           PartyInputLogger, AutoTest
   Assets/Editor/ProjectSetup.cs  menu "Minigame Madness" (scenes maken, Windows build)
 art/
   stijlgids.html         art style guide (palet, dieren, objecten, stijlregels) — open via een lokale server
   tools/generate.js      maakt alle SVG's: `node art/tools/generate.js` (kleuren staan bovenin)
-  svg/                   gegenereerde SVG's + palet.json (nog niet in Unity gebruikt)
+  tools/export-png.js    zet de SVG's om naar PNG's voor Unity
+  svg/                   gegenereerde SVG's + palet.json
 server/public/skins/     skin-plaatjes voor de telefoon (ook gemaakt door art/tools/generate.js, niet met de hand aanpassen)
 render.yaml              config om de server op Render te hosten
 CLAUDE.md                afspraken voor AI-assistenten (Claude) die aan dit project werken
@@ -211,9 +214,27 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 
 **Skins** (0-7): Vos, Panda, Kikker, Pinguïn, Kat, Beer, Uil, Haai. Elk dier heeft zijn eigen kleuren; de **sjaal** heeft de kleur van je plek. **De server zorgt dat elke skin per kamer maar door één speler gekozen is.** Volgorde staat in `PlayerInfo.SkinNames`, `SKINS` in `controller.html` en `SKIN_KEYS` in `art/tools/generate.js`: houd ze gelijk.
 
-## Art vervangen
+## Art
 
-- Vormpjes komen uit `Art.cs` (`Art.Square`, `Art.Circle`). Vervang `Art.Spawn(...)` in een minigame door je eigen sprite/prefab.
+**Art aanpassen of toevoegen:**
+```bash
+cd art
+npm install          # eenmalig (installeert de SVG -> PNG omzetter)
+npm run build        # = generate.js (SVG's maken) + export-png.js (PNG's in Unity zetten)
+```
+Daarna Unity openen: de PNG's in `Assets/Resources/Art` worden automatisch sprites (`Editor/ArtImporter.cs`), elk precies **1 unit breed**.
+
+**In code (`Art.cs`):**
+- `Art.SpawnPlayer(p, pos, breedte, parent, order)` — het dier van een speler (juiste skin + sjaalkleur).
+- `Art.SpawnRider(p, "kart" | "bumper", pos, breedte, parent, order)` — dier in een kart/bumper. Geeft `(root, animal)`; zet physics op `root`. Het kind `Beeld` kun je spiegelen.
+- `Art.SpawnArt("arena", pos, breedte, ...)` — elk ander plaatje uit `art/svg` (naam zonder .svg).
+- `Art.PlayerImage(...)` — dier als UI-plaatje (lobby, tussenstand, podium).
+- Gezichten: `Art.SetFace(dier, Face.Blij)` (blijft) of `Art.FlashFace(dier, Face.Geschrokken, 0.5f)` (even). Gezichten: `Normaal`, `Blij`, `Geschrokken`, `Verdrietig`.
+- In een minigame: `Avatar(p, dier)` aanroepen, dan kijkt aan het eind de winnaar automatisch blij en de laatste verdrietig.
+- Ontbreekt een plaatje? Dan krijg je een gekleurd vierkantje/rondje en een waarschuwing `[Art] Plaatje niet gevonden` in de console.
+
+Nog zonder echte art: speelvelden (racebaan, platforms, parkour-blokken, munten, ballonnen, bom) en het podium-plaatje (`podium.svg` wordt nog niet gebruikt; het podium bouwt blokken met dieren erop).
+- Vormpjes komen uit `Art.cs` (`Art.Square`, `Art.Circle`).
 - Geluiden worden gegenereerd in `Juice.cs` (`MakeClip`). Vervang door echte `AudioClip`s (bijv. via `Resources.Load`).
 - UI gebruikt het standaard Unity-font (`LegacyRuntime.ttf`) via `Hud.cs`; een eigen font kan daar op één plek.
 
@@ -228,7 +249,7 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 - Server online op Render in Frankfurt (~21 ms per tik); Unity gebruikt die standaard → telefoons hoeven niet op hetzelfde wifi
 
 **Nog te doen / ideeën:**
-- Art: stijl + 8 dieren staan in `art/`; nog omzetten naar PNG-sprites en in Unity gebruiken
+- Art voor speelvelden en objecten (racebaan, platforms, parkour-blokken, munten, ballonnen, bom)
 - Geluid en muziek
 - Testen op echte telefoons (vooral iPhone: trillen werkt daar niet, gyro vraagt toestemming)
 - Volgende minigames: Balance Bridge (gyro, nog geen gyro-game!), Odd One Out, Higher or Lower, Draw It Fast
@@ -237,6 +258,15 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 ## Changelog
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
+
+### 2026-12-01 — Art van Andy in de game
+- **Waarom:** de dieren-skins en objecten (karts, bumpers, arena, finish, achtergrond) waren klaar maar zaten nog niet in Unity.
+- **SVG → PNG:** `art/tools/export-png.js` (met `@resvg/resvg-js`, geen extra programma's nodig) zet alle 140 SVG's om naar `Assets/Resources/Art/*.png`. Waarom PNG: Unity kan zonder extra package geen SVG tonen. `npm run build` in `art/` doet SVG + PNG in één keer.
+- **`Editor/ArtImporter.cs`:** maakt de PNG's automatisch sprites, elk 1 unit breed (pixels-per-unit = breedte), zodat schalen in code simpel is.
+- **`Art.cs`** kan nu echte plaatjes laden (`Load`, `SpawnArt`), dieren spawnen (`SpawnPlayer`), dieren in karts/bumpers (`SpawnRider`) en gezichten wisselen (`Expression`-component, `SetFace`/`FlashFace`). Ontbreekt iets, dan valt hij terug op vormpjes.
+- **Overal dieren:** lobby (dier in je vakje, blij bij skin wisselen), tussenstand (1e blij, laatste verdrietig), podium (dier op zijn blok), en alle 11 minigames. Gezichten reageren: geschrokken bij een klap/te vroeg/bom, blij bij finish/munt/goed antwoord, verdrietig als je af bent. `Minigame.Avatar()` zet aan het eind automatisch winnaar blij en laatste verdrietig.
+- Karts (Tap Race, Kart Race) en bumpers (Bumper Arena) met het dier erin. De kart is van opzij getekend; in Kart Race (bovenaanzicht) wordt hij gespiegeld als je naar links rijdt, anders stond hij op z'n kop.
+- Achtergrond `achtergrond.svg` achter alles; achtergrondkleur nu `#1B1033` uit het palet. Bumper Arena gebruikt `arena.svg`, Tap Race `finish.svg`.
 
 ### 2026-12-01 — Skins: elke speler een eigen dier
 - **Waarom:** spelers wilden skins i.p.v. alleen kleuren, en niemand mag dezelfde hebben. Eerste versie (blobs met hoedjes) was te weinig verschil, dus het zijn nu echte dieren.

@@ -24,8 +24,7 @@ public class BumperArena : Minigame
     {
         radius = StartRadius;
         // Arena = grote cirkel; rand iets lichter (de rand is puur visueel)
-        Art.Spawn("Rand", Art.Circle, new Color(1, 1, 1, 0.15f), Vector2.zero, Vector2.one * (StartRadius * 2 + 0.3f), transform, -2);
-        arena = Art.Spawn("Arena", Art.Circle, new Color32(40, 40, 58, 255), Vector2.zero, Vector2.one * StartRadius * 2, transform, -1).transform;
+        arena = Art.SpawnArt("arena", Vector2.zero, StartRadius * 2 + 0.4f, transform, -1, new Color32(40, 40, 58, 255)).transform;
 
         var material = new PhysicsMaterial2D { bounciness = 0.9f, friction = 0f };
         for (int i = 0; i < Players.Count; i++)
@@ -33,7 +32,9 @@ public class BumperArena : Minigame
             var p = Players[i];
             float angle = i * Mathf.PI * 2f / Players.Count + Mathf.PI / 4f;
             var pos = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (StartRadius * 0.6f);
-            var sr = Art.Spawn(p.name, Art.Circle, p.Color, pos, Vector2.one, transform, 1);
+            // Dier in een bumper-ring (root = physics-object)
+            var (sr, animal) = Art.SpawnRider(p, "bumper", pos, 1.15f, transform, 1);
+            Avatar(p, animal);
 
             var rb = sr.gameObject.AddComponent<Rigidbody2D>();
             rb.gravityScale = 0f;
@@ -41,9 +42,10 @@ public class BumperArena : Minigame
             rb.sharedMaterial = material;
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             var col = sr.gameObject.AddComponent<CircleCollider2D>();
-            col.radius = 0.5f;
+            col.radius = 0.55f;
 
             var ball = sr.gameObject.AddComponent<BumperBall>();
+            ball.animal = animal;
             ball.player = p;
             ball.rb = rb;
             ball.arena = this;
@@ -88,7 +90,7 @@ public class BumperArena : Minigame
     {
         // Arena krimpt langzaam
         radius = Mathf.Lerp(StartRadius, EndRadius, Elapsed / Duration);
-        arena.localScale = Vector3.one * radius * 2f;
+        arena.localScale = Vector3.one * (radius * 2f + 0.4f); // +0.4 = de roze rand valt net buiten de speelruimte
 
         foreach (var ball in balls.Values)
         {
@@ -106,6 +108,7 @@ public class BumperArena : Minigame
         ball.alive = false;
         ball.rb.simulated = false;
         ball.falling = true;
+        Art.SetFace(ball.animal, Face.Verdrietig);
         var punch = ball.GetComponent<Punchable>();
         if (punch != null) Destroy(punch); // anders vecht de punch-animatie met het krimpen
         eliminated.Add(ball.player.id);
@@ -122,6 +125,8 @@ public class BumperArena : Minigame
         if (speed < 3f) return;
         Juice.Shake(Mathf.Min(speed * 0.03f, 0.3f), 0.12f);
         Juice.Play(Sound.Hit, Random.Range(0.8f, 1.2f), Mathf.Min(speed * 0.08f, 0.7f));
+        Art.FlashFace(a.animal, Face.Geschrokken, 0.5f);
+        Art.FlashFace(b.animal, Face.Geschrokken, 0.5f);
         Server.Vibrate(a.player.id, 80);
         Server.Vibrate(b.player.id, 80);
     }
@@ -142,6 +147,7 @@ public class BumperBall : MonoBehaviour
     public Rigidbody2D rb;
     public BumperArena arena;
     public Vector2 input;
+    public SpriteRenderer animal;
     public float nextDash;
     public bool alive = true;
     public bool falling;

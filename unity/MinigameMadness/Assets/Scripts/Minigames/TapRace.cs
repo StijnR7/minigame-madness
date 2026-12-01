@@ -18,6 +18,7 @@ public class TapRace : Minigame
         public PlayerInfo player;
         public Transform car;
         public int taps;
+        public SpriteRenderer animal;
         public int place; // 0 = nog niet gefinisht, anders 1e/2e/3e/4e
         public bool Finished => place > 0;
     }
@@ -28,17 +29,19 @@ public class TapRace : Minigame
     protected override void Setup()
     {
         // Finishlijn: geblokt wit/zwart
-        for (int i = 0; i < 20; i++)
-            Art.Spawn("Finish", Art.Square, i % 2 == 0 ? Color.white : Color.black,
-                new Vector2(FinishX + 0.4f, 4.5f - i * 0.5f), new Vector2(0.5f, 0.5f), transform);
+        // Finish-strook (1 plaatje = 0.5 breed, 2 hoog), 6x onder elkaar
+        for (int i = 0; i < 6; i++)
+            Art.SpawnArt("finish", new Vector2(FinishX + 0.6f, 4.4f - 1f - i * 2f), 0.5f, transform, 0, Color.white);
 
         for (int i = 0; i < Players.Count; i++)
         {
             var p = Players[i];
             float y = LaneY(i, Players.Count, 2.2f);
             Art.Spawn("Baan", Art.Square, new Color(1, 1, 1, 0.06f), new Vector2(1f, y), new Vector2(15f, 1.6f), transform, -1);
-            var car = Art.Spawn(p.name, Art.Square, p.Color, new Vector2(StartX, y), new Vector2(1.1f, 1.1f), transform, 1);
-            racers[p.id] = new Racer { player = p, car = car.transform };
+            // Dier in een kart (kart in spelerkleur)
+            var (car, animal) = Art.SpawnRider(p, "kart", new Vector2(StartX, y - 0.15f), 1.5f, transform, 2);
+            racers[p.id] = new Racer { player = p, car = car, animal = animal };
+            Avatar(p, animal);
 
             var cam = Camera.main;
             // Naam links van de startlijn (rechts uitgelijnd)
@@ -65,6 +68,7 @@ public class TapRace : Minigame
         {
             finishedCount++;
             r.place = finishedCount;
+            Art.SetFace(r.animal, Face.Blij);
             Popup.AtWorld(finishedCount + "e!", r.car.position + Vector3.up, Hud.Yellow, 90);
             Juice.Shake(0.3f, 0.2f);
             Juice.Play(Sound.Good);

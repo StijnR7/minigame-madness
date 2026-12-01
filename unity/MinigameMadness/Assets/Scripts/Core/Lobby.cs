@@ -11,6 +11,8 @@ public class Lobby : MonoBehaviour
     Text codeText, urlText, statusText, pingText;
     readonly Image[] slotBoxes = new Image[4];
     readonly Text[] slotNames = new Text[4];
+    readonly Image[] slotAnimals = new Image[4];
+    readonly float[] happyUntil = new float[4]; // even blij kijken na skin wisselen
     string shownCode = "";
 
     void Start()
@@ -34,7 +36,10 @@ public class Lobby : MonoBehaviour
         {
             var pos = new Vector2(400, 240 - i * 150);
             slotBoxes[i] = Hud.Box(ui, Color.gray, Hud.Center, pos, new Vector2(620, 120));
-            slotNames[i] = Hud.Label(slotBoxes[i].transform, "", 54, Hud.Center, Vector2.zero);
+            slotNames[i] = Hud.Label(slotBoxes[i].transform, "", 54, Hud.Center, new Vector2(50, 0));
+            // Dier van de speler links in het vakje (steekt er een beetje bovenuit)
+            slotAnimals[i] = Hud.Box(slotBoxes[i].transform, Color.white, new Vector2(0, 0.5f), new Vector2(75, 8), new Vector2(140, 140));
+            slotAnimals[i].preserveAspect = true;
         }
 
         statusText = Hud.Label(ui, "", 44, Hud.Bottom, new Vector2(0, 80));
@@ -64,6 +69,10 @@ public class Lobby : MonoBehaviour
             slotBoxes[i].color = p != null ? p.Color : new Color(1, 1, 1, 0.08f);
             slotNames[i].text = p != null ? $"{p.name}\n<size=32>{p.SkinName}</size>" : "vrij"; // skinnaam kleiner eronder
             slotNames[i].color = p != null ? Color.black : new Color(1, 1, 1, 0.3f);
+            var face = Time.time < happyUntil[i] ? Face.Blij : Face.Normaal;
+            var sprite = p != null ? Art.SkinSprite(p, face) : null;
+            slotAnimals[i].sprite = sprite;
+            slotAnimals[i].enabled = sprite != null;
         }
 
         // Vertraging naar de server (heen en terug). Telefoons tonen hun eigen ping rechtsboven.
@@ -94,7 +103,9 @@ public class Lobby : MonoBehaviour
     /// <summary>Spelerblokje laten wiebelen (als iemand in de lobby tikt).</summary>
     public void Wiggle(int id)
     {
-        if (id >= 1 && id <= 4 && slotBoxes[id - 1] != null) Punchable.Punch(slotBoxes[id - 1].transform, 0.15f);
+        if (id < 1 || id > 4 || slotBoxes[id - 1] == null) return;
+        Punchable.Punch(slotBoxes[id - 1].transform, 0.15f);
+        happyUntil[id - 1] = Time.time + 0.8f;
     }
 
     void OnDestroy()

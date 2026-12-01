@@ -31,6 +31,8 @@ public class KartRace : Minigame
         public int place;        // 0 = nog niet gefinisht
         public float boostUntil, nextBoost, nextPad;
         public bool offTrack;
+        public Transform visual;      // plaatje (kart + dier), wordt gespiegeld
+        public SpriteRenderer animal;
         public Text lapText;
     }
 
@@ -79,8 +81,9 @@ public class KartRace : Minigame
             var p = Players[i];
             // Startgrid: net achter de finish, verdeeld over de breedte van de baan
             var pos = new Vector2(-0.9f - (i % 2) * 0.9f, -B - 0.75f + i * 0.5f);
-            var body = Art.Spawn(p.name, Art.Square, p.Color, pos, new Vector2(0.8f, 0.5f), transform, 2);
-            Art.Spawn("Neus", Art.Square, Color.white, new Vector2(0.35f, 0), new Vector2(0.25f, 0.6f), body.transform, 3);
+            // Dier in een kart. Het plaatje is van opzij getekend; bij naar links rijden spiegelen we het (zie GameUpdate)
+            var (body, animal) = Art.SpawnRider(p, "kart", pos, 1.1f, transform, 2);
+            Avatar(p, animal);
 
             var rb = body.gameObject.AddComponent<Rigidbody2D>();
             rb.gravityScale = 0;
@@ -89,9 +92,9 @@ public class KartRace : Minigame
             rb.sharedMaterial = material;
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
-            body.gameObject.AddComponent<BoxCollider2D>();
+            body.gameObject.AddComponent<BoxCollider2D>().size = new Vector2(1.0f, 0.55f);
 
-            var k = new Kart { player = p, rb = rb, lastAngle = AngleOf(pos) };
+            var k = new Kart { player = p, rb = rb, lastAngle = AngleOf(pos), visual = body.Find("Beeld"), animal = animal };
             // Rondjes-stand in het grasveld in het midden (de baan loopt bijna tot de rand van het scherm)
             k.lapText = Hud.Label(ui, "", 44, Hud.Center, new Vector2(0, 100 - i * 64), p.Color);
             karts[p.id] = k;
@@ -162,6 +165,10 @@ public class KartRace : Minigame
         {
             Vector2 pos = k.rb.position;
             float angle = AngleOf(pos);
+
+            // Rijd je naar links? Dan het plaatje spiegelen, anders staat de kart op z'n kop
+            bool left = Mathf.Cos(k.rb.rotation * Mathf.Deg2Rad) < 0;
+            k.visual.localScale = new Vector3(1, left ? -1 : 1, 1);
             k.offTrack = Vector2.Distance(pos, Center(angle)) > HalfWidth;
 
             // Voortgang alleen op de baan tellen (anders kun je door het gras afsnijden)
@@ -175,6 +182,7 @@ public class KartRace : Minigame
                 {
                     k.nextPad = Time.time + 1f;
                     Boost(k, 0.9f, 0f);
+                    Art.FlashFace(k.animal, Face.Blij, 0.8f);
                     Popup.AtWorld("BOOST!", pos + Vector2.up * 0.7f, Hud.Yellow, 44);
                 }
 
@@ -201,6 +209,7 @@ public class KartRace : Minigame
     {
         finished++;
         k.place = finished;
+        Art.SetFace(k.animal, Face.Blij);
         k.input = Vector2.zero;
         Popup.AtWorld(finished + "e!", k.rb.position + Vector2.up, Hud.Yellow, 100);
         Juice.Shake(0.35f, 0.25f);

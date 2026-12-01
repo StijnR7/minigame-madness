@@ -7,7 +7,7 @@ Lees eerst `README.md` (architectuur, protocol, teststappen, changelog).
 - **Werk bij élke wijziging `README.md` bij**: voeg bovenaan de **Changelog** een regel toe met *wat* er veranderd is en *waarom* (datum erbij). Pas ook "Status & TODO", de mappenstructuur of het protocol aan als die veranderen. Zo weten de anderen (en hun Claude) wat er gebeurd is.
 - Houd code simpel en leesbaar, met korte comments in het **Nederlands**. Leg keuzes kort uit (de makers zijn scholieren).
 - Vraag het eerst als iets onduidelijk is of als je een grote beslissing neemt (nieuwe library, ander protocol, andere Unity-versie).
-- **Art minimaal houden**: gebruik `Art.Spawn` (vierkantjes/rondjes) en de gegenereerde geluiden in `Juice.cs`. Geen echte art/models toevoegen tenzij daarom gevraagd wordt; die komen later.
+- **Art**: komt uit `art/` (SVG via `generate.js`, PNG voor Unity via `cd art && npm run build`). Pas nooit de PNG's in `Assets/Resources/Art` of `server/public/skins` met de hand aan. Gebruik in code `Art.SpawnPlayer` / `SpawnRider` / `SpawnArt` en roep `Avatar()` aan in minigames. Geen nieuwe art verzinnen tenzij daarom gevraagd wordt.
 
 ## Belangrijke afspraken in de code
 - Unity praat standaard met de online server (`Config.OnlineServerUrl`). Spelers hoeven dus niet op hetzelfde wifi. Lokaal testen: `-server ws://localhost:<poort>`.
