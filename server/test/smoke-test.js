@@ -55,9 +55,13 @@ async function check(voorwaarde, tekst) {
   await check(() => !host.inbox.some((m) => m.type === "skin"), "...en Unity hoort er niks van");
   send(phones[1], { type: "skin", value: 7 });
   send(phones[2], { type: "skin", value: 7 }); // tegelijk dezelfde skin: maar één mag hem hebben
-  await check(() => host.inbox.some((m) => m.type === "skin" && m.id === 2 && m.skin === 7), "vrije skin kiezen werkt (host krijgt skin-bericht)");
-  await check(() => phones[2].inbox.some((m) => m.type === "feedback" && /bezet/.test(m.text)), "tweede speler krijgt dezelfde skin niet");
-  await check(() => phones[0].inbox.some((m) => m.type === "skins" && m.taken.some((t) => t.id === 2 && t.skin === 7)), "alle telefoons zien wie welke skin heeft");
+  // Wie van de twee hem krijgt hangt (online) af van welk bericht eerst aankomt: precies één mag hem hebben
+  const winnaar = () => host.inbox.find((m) => m.type === "skin" && m.skin === 7 && (m.id === 2 || m.id === 3));
+  await check(() => winnaar(), "vrije skin kiezen werkt (host krijgt skin-bericht)");
+  const verliezer = () => phones[winnaar().id === 2 ? 2 : 1];
+  await check(() => verliezer().inbox.some((m) => m.type === "feedback" && /bezet/.test(m.text)), "tweede speler krijgt dezelfde skin niet");
+  await check(() => host.inbox.filter((m) => m.type === "skin" && m.skin === 7).length === 1, "...en maar één speler heeft skin 7");
+  await check(() => phones[0].inbox.some((m) => m.type === "skins" && m.taken.some((t) => t.id === winnaar().id && t.skin === 7)), "alle telefoons zien wie welke skin heeft");
 
   send(phones[1], { type: "ping", x: 123 });
   await check(() => phones[1].inbox.some((m) => m.type === "pong" && m.x === 123), "ping krijgt meteen pong terug");
@@ -86,6 +90,10 @@ async function check(voorwaarde, tekst) {
   const nieuw = await client();
   send(nieuw, { type: "join", code, name: "Nieuw" });
   await check(() => nieuw.inbox[0]?.id === 1, "vrijgekomen plek (id 1) wordt hergebruikt");
+  if (REMOTE) { // lokaal is speler 4 hierboven al weg; online even netjes afmelden zodat er een plek vrij is
+    send(phones[3], { type: "leave" });
+    await check(() => host.inbox.some((m) => m.type === "leave" && m.id === 4), "plek vrijmaken voor de volgende test");
+  }
   const nieuw2 = await client();
   send(nieuw2, { type: "join", code, name: "Nieuw2", skin: 7 }); // 7 is van speler 2: mag niet
   await check(() => nieuw2.inbox[0]?.type === "welcome" && nieuw2.inbox[0].skin !== 7, "join met bezette skin krijgt een andere");
@@ -99,12 +107,13 @@ async function check(voorwaarde, tekst) {
   await check(() => !host.inbox.some((m) => m.type === "leave" && m.id === 3), "...zonder dat Unity een 'leave' krijgt");
 
   // Unity vraagt na herverbinden zijn oude kamercode terug (code die vrij is)
+  const vrij = Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join(""); // willekeurig, zodat een oude test-kamer niet in de weg zit
   const host2 = await client();
-  send(host2, { type: "host", code: "ZZZZ" });
-  await check(() => host2.inbox[0]?.code === "ZZZZ", "host kan een vrije kamercode terugvragen");
+  send(host2, { type: "host", code: vrij });
+  await check(() => host2.inbox[0]?.code === vrij, "host kan een vrije kamercode terugvragen");
   const host3 = await client();
-  send(host3, { type: "host", code: "ZZZZ" });
-  await check(() => host3.inbox[0]?.code && host3.inbox[0].code !== "ZZZZ", "bezette code: je krijgt een nieuwe");
+  send(host3, { type: "host", code: vrij });
+  await check(() => host3.inbox[0]?.code && host3.inbox[0].code !== vrij, "bezette code: je krijgt een nieuwe");
   host2.close(); host3.close();
 
   send(host, { type: "leave" }); // zoals Unity doet bij afsluiten
