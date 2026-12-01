@@ -49,7 +49,7 @@ public class KartRace : Minigame
     protected override void Setup()
     {
         // Gras + baan (baan = heel veel grijze rondjes langs de middenlijn = mooie gladde band)
-        Art.Spawn("Gras", Art.Square, new Color32(28, 70, 45, 255), Vector2.zero, new Vector2(20, 11), transform, -10);
+        Art.Spawn("Gras", Art.Square, new Color32(28, 70, 45, 255), Vector2.zero, new Vector2(24, 16), transform, -10);
         for (int i = 0; i < 90; i++)
         {
             float a = i * Mathf.PI * 2f / 90;

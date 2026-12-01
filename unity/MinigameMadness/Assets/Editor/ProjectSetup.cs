@@ -37,6 +37,10 @@ public static class ProjectSetup
     [MenuItem("Minigame Madness/Build Windows")]
     public static void BuildWindows()
     {
+        // Standaard volledig scherm (randloos venster op de schermresolutie), venster mag groter/kleiner
+        PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+        PlayerSettings.defaultIsNativeResolution = true;
+        PlayerSettings.resizableWindow = true;
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = new[] { "Assets/Scenes/Main.unity" },

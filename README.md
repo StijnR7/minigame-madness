@@ -276,6 +276,11 @@ Nog zonder echte art: speelvelden (racebaan, platforms, parkour-blokken, munten,
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
 
+### 2026-12-01 — Altijd volledig scherm + past op elk scherm
+- **Waarom:** de game opende als klein venster (Unity onthield de venstergrootte van een test), en op een 16:10-laptop vielen links/rechts stukken weg.
+- Start nu altijd volledig scherm op de schermresolutie (`GameBootstrap.StartFullscreen`); **F11** wisselt tussen volledig scherm en venster. Testen met `-screen-fullscreen 0` blijft een venster.
+- `CameraFit`: de camera laat altijd de hele 19.2 units breedte zien (op 16:10 of 4:3 zie je iets meer boven/onder). UI-canvas op `Expand`, zodat de 1920x1080-indeling altijd past. Achtergrond en racegras groter gemaakt.
+
 ### 2026-12-01 — UI-stijl "1B Arcade-chaos" overal (Unity + telefoon)
 - **Waarom:** er waren drie UI-stijlen ontworpen (Snoep-stickers, Arcade-chaos, Speelbord); gekozen is **1B Arcade-chaos** (het meest "madness").
 - **Font Fredoka** (Google Fonts, OFL-licentie): `Resources/Fonts/Fredoka-Bold.ttf` voor Unity (vaste Bold gemaakt uit de variabele font, want Unity's tekst kan geen variabele fonts), `server/public/fonts/Fredoka.ttf` voor de telefoon.

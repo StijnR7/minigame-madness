@@ -64,7 +64,8 @@ public static class Hud
         var scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
+        // Expand: de hele 1920x1080-indeling past altijd, ook op 16:10 (laptop) of 4:3 (beamer)
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
     }
 
     /// <summary>Lege schermvullende container. Destroy hem om alles erin op te ruimen.</summary>

@@ -15,6 +15,7 @@ public static class GameBootstrap
         // anders komen berichten van telefoons pas binnen als je terugklikt.
         Application.runInBackground = true;
         Application.targetFrameRate = 60;
+        StartFullscreen();
 
         if (Object.FindAnyObjectByType<PartyServer>() != null) return;
 
@@ -24,6 +25,23 @@ public static class GameBootstrap
 
         // Arcade-achtergrond: schuivende schuine strepen. Minigames met een eigen veld tekenen eroverheen.
         StripeBackground.Create();
+    }
+
+    // Altijd volledig scherm op de echte schermresolutie.
+    // Waarom in code: Unity onthoudt anders de vorige venstergrootte (bijv. van een test in een klein venster).
+    // Uitzondering: testen met "-screen-fullscreen 0" of "-windowed" blijft een venster. F11 wisselt (zie GameManager).
+    static void StartFullscreen()
+    {
+        if (Application.isEditor) return;
+        var args = System.Environment.GetCommandLineArgs();
+        if (System.Array.IndexOf(args, "-screen-fullscreen") >= 0 || System.Array.IndexOf(args, "-windowed") >= 0) return;
+        SetFullscreen(true);
+    }
+
+    public static void SetFullscreen(bool on)
+    {
+        if (on) Screen.SetResolution(Display.main.systemWidth, Display.main.systemHeight, FullScreenMode.FullScreenWindow);
+        else Screen.SetResolution(1280, 720, FullScreenMode.Windowed);
     }
 
     // 2D-camera: 10.8 units hoog, 19.2 breed (bij 16:9). Midden = (0,0).
@@ -39,8 +57,26 @@ public static class GameBootstrap
         }
         cam.orthographic = true;
         cam.orthographicSize = 5.4f;
+        cam.gameObject.AddComponent<CameraFit>();
         cam.transform.SetPositionAndRotation(new Vector3(0, 0, -10), Quaternion.identity);
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = Background;
+    }
+}
+
+// Zorgt dat het hele speelveld (19.2 x 10.8 units, gemaakt voor 16:9) altijd in beeld is.
+// Op een smaller scherm (bijv. 16:10 laptop of 4:3 beamer) zie je dan iets meer boven/onder,
+// in plaats van dat er links en rechts een stuk afvalt.
+public class CameraFit : MonoBehaviour
+{
+    const float Width = 19.2f, Height = 10.8f;
+    Camera cam;
+
+    void Awake() => cam = GetComponent<Camera>();
+
+    void Update()
+    {
+        float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
+        cam.orthographicSize = Mathf.Max(Height / 2f, Width / 2f / aspect);
     }
 }

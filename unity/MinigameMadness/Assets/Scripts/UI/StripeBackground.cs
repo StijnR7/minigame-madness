@@ -43,7 +43,7 @@ public class StripeBackground : MonoBehaviour
         sr.transform.SetParent(transform, false);
         sr.sprite = sprite;
         sr.drawMode = SpriteDrawMode.Tiled;
-        sr.size = new Vector2(19.2f + tileWidth * 2 + 2f, 12f); // breder dan het scherm, zodat schuiven + screenshake kan
+        sr.size = new Vector2(19.2f + tileWidth * 2 + 2f, 16f); // breder dan het scherm, zodat schuiven + screenshake kan
         sr.sortingOrder = -100;
         stripes = sr.transform;
 

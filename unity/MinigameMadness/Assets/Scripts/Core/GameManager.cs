@@ -84,6 +84,9 @@ public class GameManager : MonoBehaviour
 
     void Update()
     {
+        // F11 = wisselen tussen volledig scherm en venster
+        if (Input.GetKeyDown(KeyCode.F11)) GameBootstrap.SetFullscreen(!Screen.fullScreen);
+
         if (CurrentState == State.Lobby && StartPressed() && Players.Count > 0)
             StartGame();
     }
