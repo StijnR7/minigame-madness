@@ -91,6 +91,15 @@ CLAUDE.md                afspraken voor AI-assistenten (Claude) die aan dit proj
 
 **Waarom alles in code (geen prefabs)?** Zo kunnen meerdere mensen tegelijk werken zonder merge-conflicten in scènes, en is alles makkelijk te lezen. `GameBootstrap` maakt bij Play automatisch `PartyServer` + `GameManager` aan (behalve als de scène zelf al een `PartyServer` heeft, zoals `TestInput`).
 
+## Snel spelen
+
+Dubbelklik op **`Start Minigame Madness.bat`** (in de hoofdmap van de repo). Dat:
+1. maakt de online server wakker (wacht tot hij reageert),
+2. bouwt de game als hij nog niet gebouwd is (eenmalig, een paar minuten; Unity 6000.2.3f1 moet geïnstalleerd zijn),
+3. start de game volledig scherm.
+
+Tip: rechtermuisklik op het bestand → *Snelkoppeling maken* en zet die op je bureaublad.
+
 ## Installeren
 
 Nodig: [Node.js](https://nodejs.org) 18+, Unity Hub met **Unity 6000.2.3f1**, Git.
@@ -275,6 +284,10 @@ Nog zonder echte art: speelvelden (racebaan, platforms, parkour-blokken, munten,
 ## Changelog
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
+
+### 2026-12-01 — Start-script: game + server met één dubbelklik
+- **Waarom:** opstarten was te veel stappen (server wakker maken, juiste .exe zoeken, eventueel eerst bouwen).
+- `Start Minigame Madness.bat`: maakt de Render-server wakker (`/health`, max ~90 sec), bouwt de game als `Builds/Windows/MinigameMadness.exe` nog niet bestaat, en start hem. `.gitattributes`: .bat-bestanden altijd met Windows-regeleindes (anders werkt `goto` niet goed). `build.log` staat in `.gitignore`.
 
 ### 2026-12-01 — Altijd volledig scherm + past op elk scherm
 - **Waarom:** de game opende als klein venster (Unity onthield de venstergrootte van een test), en op een 16:10-laptop vielen links/rechts stukken weg.

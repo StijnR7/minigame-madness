@@ -24,3 +24,6 @@ Thumbs.db
 
 # Lokale Claude-instellingen (persoonlijk)
 .claude/settings.local.json
+
+# Log van het start-script
+build.log
