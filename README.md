@@ -29,7 +29,7 @@ Korte minigames (30-60 sec) achter elkaar, punten na elke game, podium aan het e
 ```
 
 - **Server** (`server/`): Node.js met `express` + `ws`. Serveert de controller-pagina, maakt kamers met een 4-letter code, stuurt berichten door. Maakt ook de QR-code (`/qr.png?room=CODE`). Doet zelf géén game-logica.
-- **Controller** (`server/public/controller.html`): één HTML-bestand, **liggend** (landscape). Toont layouts (`wait`, `button`, `joystick`, `buttons4`, `gyro`) die Unity kiest. Rechtsboven staat je ping.
+- **Controller** (`server/public/controller.html`): één HTML-bestand, **liggend** (landscape). Toont layouts (`wait`, `button`, `joystick`, `joystick2`, `buttons4`, `gyro`) die Unity kiest; Unity kan ook de tekst op de knoppen zetten. Rechtsboven staat je ping.
 - **Unity** (`unity/MinigameMadness/`): de echte game. `PartyServer` praat met de server, `GameManager` regelt lobby → minigames → podium.
 
 **Waarom een server online?** Telefoons en PC hoeven **niet op hetzelfde wifi** te zitten: een telefoon op 4G/5G of een ander netwerk werkt ook, want iedereen praat met de server op internet (`wss://minigame-madness-06au.onrender.com`). Schoolwifi blokkeert vaak verkeer tussen apparaten, maar dit omzeilt dat.
@@ -40,18 +40,21 @@ Korte minigames (30-60 sec) achter elkaar, punten na elke game, podium aan het e
 
 ## Minigames
 
-Per potje worden er **5 willekeurig** gekozen uit deze 8 (`GameManager.GamesPerRound`):
+Per potje: **3 Actie + 1 Party + 1 Brein**, willekeurig gekozen en geschud (`GameManager.PerRound`). Zo is een potje vooral actie, met af en toe iets om na te denken.
 
-| Game | Controller | Hoe |
-|---|---|---|
-| **Tap Race** | button | Tik zo snel je kan, eerste bij de finish wint |
-| **Quick Draw** | button | Wacht op NU!, dan tikken. Te vroeg = af. 3 rondes |
-| **Bumper Arena** | joystick + dash | Duw elkaar uit een krimpende arena |
-| **Hete Aardappel** | button | Tik om de bom door te gooien; geheime lont; ontploft hij bij jou = af |
-| **Kleur Chaos** | buttons4 | Woord "ROOD" in blauwe letters → druk BLAUW. Snelste goede +3/+2/+1, fout −1 |
-| **Memory Flash** | buttons4 | Onthoud de flitsende kleuren, tik ze na. Elke ronde 1 langer. Fout = af |
-| **Munten Jacht** | joystick + dash | Verzamel munten (goud = 5). Dash tegen iemand: hij verliest 2 munten |
-| **Ballon Blazen** | button | Tik = groter = meer punten, maar geheime grens = KNAL (0). 3 rondes, durf je? |
+| Game | Soort | Controller | Hoe |
+|---|---|---|---|
+| **Kart Race** | Actie | joystick + BOOST | Wijs waar je heen wilt; 3 rondjes over een ovaal. Gele pijlen = boost, gras remt, afsnijden telt niet |
+| **Parkour Run** | Actie | button (SPRING) | Je rent vanzelf; spring (2x) over blokken, muren en gaten. Sneller naarmate de tijd loopt. Verste afstand wint |
+| **Blob Brawl** | Actie | joystick2 (SPRING + SLA) | Vechten op platforms. Meer schade % = verder wegvliegen. Van het scherm = leven kwijt, 3 levens |
+| **Tap Race** | Party | button | Tik zo snel je kan, eerste bij de finish wint |
+| **Quick Draw** | Party | button | Wacht op NU!, dan tikken. Te vroeg = af. 3 rondes |
+| **Bumper Arena** | Actie | joystick + dash | Duw elkaar uit een krimpende arena |
+| **Hete Aardappel** | Party | button | Tik om de bom door te gooien; geheime lont; ontploft hij bij jou = af |
+| **Kleur Chaos** | Brein | buttons4 | Woord "ROOD" in blauwe letters → druk BLAUW. Snelste goede +3/+2/+1, fout −1 |
+| **Memory Flash** | Brein | buttons4 | Onthoud de flitsende kleuren, tik ze na. Elke ronde 1 langer. Fout = af |
+| **Munten Jacht** | Actie | joystick + dash | Verzamel munten (goud = 5). Dash tegen iemand: hij verliest 2 munten |
+| **Ballon Blazen** | Party | button | Tik = groter = meer punten, maar geheime grens = KNAL (0). 3 rondes, durf je? |
 
 ## Mappenstructuur
 
@@ -136,7 +139,7 @@ node test/fake-phones.js 3 3998        # start een server + 3 bots die random in
 ```
 Daarna Unity (of een build) starten met `-server ws://localhost:3998 -autostart -screenshots <map>` (en `-games 8` om alle minigames te spelen).
 Bouwen kan via menu **Minigame Madness → Build Windows** (of batchmode: `Unity.exe -batchmode -quit -projectPath unity/MinigameMadness -executeMethod ProjectSetup.BuildWindows`).
-`-autostart` start het spel bij 2+ spelers en sluit na het podium af; `-screenshots` maakt elke 1,5 sec een screenshot. Fouten staan in het `-logFile`.
+`-only KartRace,BlobBrawl` speelt alleen die games; `-games 11` speelt ze allemaal. `-autostart` start het spel bij 2+ spelers en sluit na het podium af; `-screenshots` maakt elke 1,5 sec een screenshot. Fouten staan in het `-logFile`.
 
 Bots tegen de online server (kamercode uit de lobby of de Unity-log):
 ```bash
@@ -170,12 +173,12 @@ Een tik gaat: telefoon → server → Unity. Gemeten op 2026-12-01:
 ## Nieuwe minigame maken
 
 1. Maak `Assets/Scripts/Minigames/MijnGame.cs` en erf van `Minigame` (kijk naar `TapRace.cs`, die is het simpelst).
-2. Vul in: `Title`, `Instructions`, `Layout` (welke controller), `Duration`.
+2. Vul in: `Title`, `Instructions`, `Layout` (welke controller), `Duration`, eventueel `ButtonLabel` (tekst op de knop).
 3. `Setup()`: bouw het speelveld met `Art.Spawn(...)` (parent = `transform`) en UI met `Hud.Label(ui, ...)`.
 4. `OnInput(player, msg)`: reageer op `msg.action` (`tap`, `move`, `choice`, `tilt`).
 5. `ScoreFor(player)`: getal, hoger = beter. Punten (100/60/30/10) worden automatisch verdeeld.
 6. `EndGame()` aanroepen als het spel eerder klaar is.
-7. Voeg `typeof(MijnGame)` toe aan `GameManager.Playlist`.
+7. Voeg `(typeof(MijnGame), Category.Actie)` (of `Party`/`Brein`) toe aan `GameManager.Playlist`.
 8. Juice toevoegen: `Juice.Shake()`, `Juice.Play(Sound.X)`, `Punchable.Punch(transform)`, `Popup.AtWorld(...)`, `Server.Vibrate(id)`, `Server.SendFeedback(id, "tekst")`.
 
 ## Berichten (protocol)
@@ -191,12 +194,12 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 | server → telefoon | `{type:"error", text}` | kamer vol / niet gevonden / host weg |
 | server → Unity | `{type:"join", id, name}` / `{type:"leave", id}` | speler komt/gaat |
 | telefoon/Unity → server | `{type:"leave"}` | ik stop (meteen opruimen, i.p.v. ~10 sec wachten op Render) |
-| telefoon → Unity | `{type:"input", action:"tap"}` | knop (button-layout of DASH) |
+| telefoon → Unity | `{type:"input", action:"tap", value}` | knop. `value` 0 = grote knop / DASH / knop A, 1 = knop B (joystick2) |
 | telefoon → Unity | `{type:"input", action:"move", x, y}` | joystick, -1..1, y omhoog = +, ~20x/sec, 0,0 bij loslaten |
 | telefoon → Unity | `{type:"input", action:"choice", value}` | buttons4, 0-3 |
 | telefoon → Unity | `{type:"input", action:"tilt", x, y}` | gyro, -1..1 |
 | telefoon/Unity → server → terug | `{type:"ping", x}` → `{type:"pong", x}` | vertraging meten (x = eigen tijdstempel in ms), wordt niet doorgestuurd |
-| Unity → telefoon | `{type:"layout", layout}` | `wait` / `button` / `joystick` / `buttons4` / `gyro` |
+| Unity → telefoon | `{type:"layout", layout, text}` | `wait` / `button` / `joystick` / `joystick2` / `buttons4` / `gyro`. `text` = knoptekst (bijv. `"SPRING"`, bij joystick2 `"SPRING|SLA"`), leeg = standaard |
 | Unity → telefoon | `{type:"vibrate", ms}` | trillen (werkt niet op iPhone) |
 | Unity → telefoon | `{type:"feedback", text}` | popup-tekst op de telefoon |
 
@@ -213,7 +216,7 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 **Klaar (en getest):**
 - Server + controller (alle 5 layouts, trillen, feedback, reconnect-knop, scherm-aan-houden)
 - Unity: `PartyServer`, lobby met QR, `GameManager`, tussenstand, podium met confetti
-- 8 minigames (zie tabel), alle 8 automatisch getest met 4 bots
+- 11 minigames (zie tabel), allemaal automatisch getest met 4 bots
 - Controller liggend, met ping-meter
 - Volledig potje automatisch getest met 3 en 4 bots (geen fouten)
 - Server online op Render in Frankfurt (~21 ms per tik); Unity gebruikt die standaard → telefoons hoeven niet op hetzelfde wifi
@@ -228,6 +231,15 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 ## Changelog
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
+
+### 2026-12-01 — 3 actie-games (race, parkour, vechten) + potje vooral actie
+- **Waarom:** de games voelden te rustig (veel tikken/nadenken). Wens: meer actief, zoals race-, parkour- en vechtgames; denkspelletjes mogen blijven maar minder vaak.
+- **Kart Race** (`KartRace.cs`): ovale baan, joystick = richting, BOOST = turbo, boost-pijlen, gras remt, een beetje driften. Voortgang telt alleen op de baan, zodat afsnijden door het gras niks oplevert.
+- **Parkour Run** (`ParkourRun.cs`): auto-runner met 4 banen onder elkaar, zelfde parcours voor iedereen (eerlijk). Blokken (1 sprong), muren (dubbele sprong), gaten. Op blokken kun je staan; tegen de zijkant = BONK. Sprong-hoogtes zo gekozen dat je niet in de baan erboven komt.
+- **Blob Brawl** (`BlobBrawl.cs`): platform-vechter. Schade-% maakt je lichter (verder wegvliegen), joystick omhoog/omlaag = klap naar boven/beneden, door elkaar heen lopen, door zwevende platforms omhoog springen (PlatformEffector2D). 3 levens.
+- **Nieuwe controller-layout `joystick2`**: joystick + 2 knoppen (A/B schuin, zoals een gamepad). Knoppen sturen `value` 0/1.
+- **Knopteksten vanuit Unity**: `Minigame.ButtonLabel` → `layout`-bericht krijgt `text` ("SPRING", "BOOST", "SPRING|SLA").
+- **Soorten games** (`Category`: Actie/Party/Brein) en per potje 3+1+1. `-only` en `-games` om te testen.
 
 ### 2026-12-01 — Server verhuisd naar Frankfurt: 165 ms → 21 ms
 - **Waarom:** de eerste Render-service stond in Oregon (VS); elke tik ging 2x de oceaan over (~165 ms). Opnieuw aangemaakt in Frankfurt: gemeten **~21 ms** per tik (mediaan van 15 taps).

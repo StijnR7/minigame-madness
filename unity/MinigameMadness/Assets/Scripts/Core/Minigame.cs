@@ -20,7 +20,9 @@ public abstract class Minigame : MonoBehaviour
 {
     public abstract string Title { get; }
     public abstract string Instructions { get; }
-    public abstract string Layout { get; } // controller-layout: "button", "joystick", "buttons4", "gyro"
+    public abstract string Layout { get; } // controller-layout: "button", "joystick", "joystick2", "buttons4", "gyro"
+    // Tekst op de knop(pen) van de telefoon, bijv. "SPRING". Bij "joystick2": "SPRING|SLA" (knop A|knop B).
+    public virtual string ButtonLabel => "";
     public virtual float Duration => 30f;  // seconden
     protected virtual bool ShowTimer => true;
 

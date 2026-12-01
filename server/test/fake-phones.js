@@ -54,10 +54,10 @@ function phone(code, name) {
   const speed = 0.3 + Math.random() * 0.5;
   setInterval(() => {
     if (layout === "button" && Math.random() < speed) send({ type: "input", action: "tap" });
-    if (layout === "joystick") {
+    if (layout === "joystick" || layout === "joystick2") {
       const a = Math.random() * Math.PI * 2;
       send({ type: "input", action: "move", x: +Math.cos(a).toFixed(2), y: +Math.sin(a).toFixed(2) });
-      if (Math.random() < 0.1) send({ type: "input", action: "tap" });
+      if (Math.random() < 0.15) send({ type: "input", action: "tap", value: layout === "joystick2" ? Math.floor(Math.random() * 2) : 0 });
     }
     if (layout === "buttons4" && Math.random() < 0.15) send({ type: "input", action: "choice", value: Math.floor(Math.random() * 4) });
   }, 100);

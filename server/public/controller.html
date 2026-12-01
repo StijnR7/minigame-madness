@@ -48,8 +48,15 @@
   #scherm-joystick { justify-content: space-between; padding-left: max(8vw, env(safe-area-inset-left)); padding-right: max(8vw, env(safe-area-inset-right)); }
   #stick-vlak { height: min(78vh, 45vw); aspect-ratio: 1; border-radius: 50%; background: var(--paneel); border: 4px solid #333; position: relative; }
   #stick-knop { width: 40%; aspect-ratio: 1; border-radius: 50%; background: var(--kleur); position: absolute; left: 30%; top: 30%; pointer-events: none; }
-  #dash-knop { height: min(50vh, 30vw); aspect-ratio: 1; border-radius: 50%; background: #ffcc00; border: none; font-size: clamp(18px, 6vh, 30px); font-weight: 900; color: #000; box-shadow: 0 8px 0 rgba(0,0,0,.45); }
-  #dash-knop.in { transform: translateY(6px) scale(.92); box-shadow: 0 2px 0 rgba(0,0,0,.45); }
+  /* Rechterkant: 1 knop (joystick) of 2 knoppen schuin, zoals A/B op een gamepad (joystick2) */
+  #actieknoppen { position: relative; height: min(78vh, 42vw); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+  .actie { height: min(50vh, 30vw); aspect-ratio: 1; border-radius: 50%; border: none; font-size: clamp(16px, 5.5vh, 28px); font-weight: 900; color: #000; box-shadow: 0 8px 0 rgba(0,0,0,.45); }
+  .actie.in { transform: translateY(6px) scale(.92); box-shadow: 0 2px 0 rgba(0,0,0,.45); }
+  #dash-knop { background: #ffcc00; }
+  #knop-b { background: #ff7a3d; display: none; }
+  #actieknoppen.twee .actie { height: min(40vh, 22vw); position: absolute; }
+  #actieknoppen.twee #dash-knop { left: 0; bottom: 4%; }
+  #actieknoppen.twee #knop-b { right: 0; top: 4%; display: block; }
 
   /* Layout: 4 knoppen in een 2x2 raster (zelfde indeling als op het grote scherm) */
   #vier { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3vh; width: 100%; height: 100%; }
@@ -113,7 +120,10 @@
 <!-- Joystick + dash -->
 <div class="scherm" id="scherm-joystick">
   <div id="stick-vlak"><div id="stick-knop"></div></div>
-  <button id="dash-knop">DASH</button>
+  <div id="actieknoppen">
+    <button class="actie" id="dash-knop">DASH</button>
+    <button class="actie" id="knop-b">B</button>
+  </div>
 </div>
 
 <!-- 4 knoppen: volgorde = waarde 0,1,2,3 (rood, blauw, groen, geel), net als PlayerInfo-kleuren in Unity -->
@@ -218,7 +228,7 @@ function verwerk(msg) {
       if (mijnId) toonScherm("fout");
       break;
     case "layout":
-      zetLayout(msg.layout);
+      zetLayout(msg.layout, msg.text);
       break;
     case "vibrate":
       tril(msg.ms || 100);
@@ -232,10 +242,18 @@ function verwerk(msg) {
   }
 }
 
-function zetLayout(layout) {
-  if (!$("scherm-" + layout)) layout = "wait"; // onbekende layout -> wachtscherm
-  huidigeLayout = layout;
-  toonScherm(layout);
+// label = tekst op de knop(pen), bijv. "SPRING" of "SPRING|SLA" (bij joystick2). Leeg = standaardtekst.
+function zetLayout(layout, label) {
+  const labels = (label || "").split("|");
+  // joystick2 = hetzelfde scherm als joystick, maar met een tweede knop
+  const scherm = layout === "joystick2" ? "joystick" : layout;
+  if (!$("scherm-" + scherm)) return zetLayout("wait"); // onbekende layout -> wachtscherm
+  huidigeLayout = scherm;
+  toonScherm(scherm);
+  $("grote-knop").textContent = (layout === "button" && labels[0]) || "TAP!";
+  $("dash-knop").textContent = labels[0] || (layout === "joystick2" ? "A" : "DASH");
+  $("knop-b").textContent = labels[1] || "B";
+  $("actieknoppen").classList.toggle("twee", layout === "joystick2");
   if (layout === "gyro") startGyro();
 }
 
@@ -337,7 +355,9 @@ function stuurStick(nu = false) {
   else stickTimer = setTimeout(verstuur, wacht);
 }
 
-maakKnop($("dash-knop"), () => { stuur({ type: "input", action: "tap" }); tril(30); });
+// Actieknoppen: value 0 = eerste knop (DASH/A), value 1 = tweede knop (B, alleen bij joystick2)
+maakKnop($("dash-knop"), () => { stuur({ type: "input", action: "tap", value: 0 }); tril(30); });
+maakKnop($("knop-b"), () => { stuur({ type: "input", action: "tap", value: 1 }); tril(30); });
 
 // ---------- Layout: 4 knoppen ----------
 document.querySelectorAll("#vier button").forEach((knop) => {

@@ -123,8 +123,9 @@ public class PartyServer : MonoBehaviour
     }
 
     /// <summary>Welke controller de telefoon toont. playerId 0 = iedereen.</summary>
-    public void SetLayout(int playerId, string layout) => Send(new Msg { type = "layout", to = playerId, layout = layout });
-    public void SetLayoutAll(string layout) => SetLayout(All, layout);
+    /// <param name="label">Tekst op de knop(pen), bijv. "SPRING". Bij "joystick2": "SPRING|SLA". Leeg = standaard.</param>
+    public void SetLayout(int playerId, string layout, string label = "") => Send(new Msg { type = "layout", to = playerId, layout = layout, text = label });
+    public void SetLayoutAll(string layout, string label = "") => SetLayout(All, layout, label);
 
     public void Vibrate(int playerId, int ms = 100) => Send(new Msg { type = "vibrate", to = playerId, ms = ms });
 

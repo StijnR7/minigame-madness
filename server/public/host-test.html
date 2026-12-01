@@ -25,7 +25,7 @@
 <h3>Layout naar iedereen sturen</h3>
 <div>
   <button data-l="wait">wait</button><button data-l="button">button</button><button data-l="joystick">joystick</button>
-  <button data-l="buttons4">buttons4</button><button data-l="gyro">gyro</button>
+  <button data-l="buttons4">buttons4</button><button data-l="gyro">gyro</button><button data-l="joystick2" data-t="SPRING|SLA">joystick2</button>
 </div>
 <h3>Overig</h3>
 <button id="tril">Tril iedereen</button>
@@ -54,7 +54,7 @@ function toonSpelers() {
   $("spelers").textContent = Object.entries(spelers).map(([id, n]) => `#${id} ${n}`).join("   ") || "nog niemand";
 }
 const stuur = (obj) => ws.send(JSON.stringify(obj));
-document.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => stuur({ type: "layout", layout: b.dataset.l }));
+document.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => stuur({ type: "layout", layout: b.dataset.l, text: b.dataset.t || "" }));
 $("tril").onclick = () => stuur({ type: "vibrate", ms: 300 });
 $("fb").onclick = () => stuur({ type: "feedback", text: "+150!" });
 </script>

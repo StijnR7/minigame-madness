@@ -9,31 +9,52 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
-    // Alle minigames. Per potje worden er GamesPerRound willekeurig uit gekozen.
-    // Nieuwe minigame? Zet hem hier bij!
-    public static readonly List<Type> Playlist = new List<Type>
+    // Soorten minigames. Een potje is vooral ACTIE, met wat party en een denkspelletje ertussen.
+    public enum Category { Actie, Party, Brein }
+
+    // Alle minigames + hun soort. Nieuwe minigame? Zet hem hier bij!
+    public static readonly List<(Type game, Category kind)> Playlist = new List<(Type, Category)>
     {
-        typeof(TapRace),
-        typeof(QuickDraw),
-        typeof(BumperArena),
-        typeof(HotPotato),
-        typeof(ColorChaos),
-        typeof(MemoryFlash),
-        typeof(CoinRush),
-        typeof(BalloonPump),
+        (typeof(KartRace), Category.Actie),
+        (typeof(ParkourRun), Category.Actie),
+        (typeof(BlobBrawl), Category.Actie),
+        (typeof(BumperArena), Category.Actie),
+        (typeof(CoinRush), Category.Actie),
+        (typeof(HotPotato), Category.Party),
+        (typeof(QuickDraw), Category.Party),
+        (typeof(BalloonPump), Category.Party),
+        (typeof(TapRace), Category.Party),
+        (typeof(ColorChaos), Category.Brein),
+        (typeof(MemoryFlash), Category.Brein),
     };
 
-    // Hoeveel minigames per potje (5 x ~45 sec = lekker kort potje).
-    // Testen: start met "-games 8" om alles te spelen.
-    public static int GamesPerRound
+    // Hoeveel van elke soort per potje: 3 actie + 1 party + 1 brein = 5 games (~5 minuten).
+    static readonly Dictionary<Category, int> PerRound = new Dictionary<Category, int>
     {
-        get
+        { Category.Actie, 3 }, { Category.Party, 1 }, { Category.Brein, 1 },
+    };
+
+    // Kies de games voor een potje, in willekeurige volgorde.
+    // Testen (command line): "-games 11" = alles spelen, "-only KartRace,BlobBrawl" = alleen deze.
+    public static List<Type> ChooseGames()
+    {
+        string[] args = Environment.GetCommandLineArgs();
+        int only = Array.IndexOf(args, "-only");
+        if (only >= 0 && only < args.Length - 1)
         {
-            string[] args = Environment.GetCommandLineArgs();
-            int i = Array.IndexOf(args, "-games");
-            if (i >= 0 && i < args.Length - 1 && int.TryParse(args[i + 1], out int n)) return n;
-            return 5;
+            var names = args[only + 1].Split(',');
+            return Playlist.Select(e => e.game).Where(t => names.Contains(t.Name)).ToList();
         }
+
+        var shuffled = Playlist.OrderBy(_ => UnityEngine.Random.value).ToList();
+        int g = Array.IndexOf(args, "-games");
+        if (g >= 0 && g < args.Length - 1 && int.TryParse(args[g + 1], out int n))
+            return shuffled.Take(n).Select(e => e.game).ToList();
+
+        var chosen = new List<Type>();
+        foreach (var kv in PerRound)
+            chosen.AddRange(shuffled.Where(e => e.kind == kv.Key).Take(kv.Value).Select(e => e.game));
+        return chosen.OrderBy(_ => UnityEngine.Random.value).ToList();
     }
 
     public enum State { Lobby, Playing, Podium }
@@ -97,7 +118,8 @@ public class GameManager : MonoBehaviour
         }
         else
         {
-            Server.SetLayout(id, current != null && current.IsRunning ? current.Layout : "wait");
+            if (current != null && current.IsRunning) Server.SetLayout(id, current.Layout, current.ButtonLabel);
+            else Server.SetLayout(id, "wait");
             Server.SendFeedback(id, "Welkom terug!");
         }
     }
@@ -152,7 +174,7 @@ public class GameManager : MonoBehaviour
         foreach (var p in Players) p.score = 0;
 
         // Willekeurige keuze en volgorde
-        var order = Playlist.OrderBy(_ => UnityEngine.Random.value).Take(GamesPerRound).ToList();
+        var order = ChooseGames();
         for (int i = 0; i < order.Count; i++)
             yield return PlayMinigame(order[i], i + 1, order.Count);
 
@@ -169,7 +191,7 @@ public class GameManager : MonoBehaviour
         current.Prepare(Players.Where(p => p.connected).ToList());
 
         // Telefoons tonen alvast de juiste controller tijdens de uitleg
-        Server.SetLayoutAll(current.Layout);
+        Server.SetLayoutAll(current.Layout, current.ButtonLabel);
         Server.SendFeedback(PartyServer.All, current.Title);
         yield return Screens.Intro(current, number, total);
 
