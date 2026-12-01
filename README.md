@@ -29,7 +29,7 @@ Korte minigames (30-60 sec) achter elkaar, punten na elke game, podium aan het e
 ```
 
 - **Server** (`server/`): Node.js met `express` + `ws`. Serveert de controller-pagina, maakt kamers met een 4-letter code, stuurt berichten door. Maakt ook de QR-code (`/qr.png?room=CODE`). Doet zelf géén game-logica.
-- **Controller** (`server/public/controller.html`): één HTML-bestand. Toont layouts (`wait`, `button`, `joystick`, `buttons4`, `gyro`) die Unity kiest.
+- **Controller** (`server/public/controller.html`): één HTML-bestand, **liggend** (landscape). Toont layouts (`wait`, `button`, `joystick`, `buttons4`, `gyro`) die Unity kiest. Rechtsboven staat je ping.
 - **Unity** (`unity/MinigameMadness/`): de echte game. `PartyServer` praat met de server, `GameManager` regelt lobby → minigames → podium.
 
 **Waarom een server online?** Telefoons en PC hoeven **niet op hetzelfde wifi** te zitten: een telefoon op 4G/5G of een ander netwerk werkt ook, want iedereen praat met de server op internet (`wss://minigame-madness.onrender.com`). Schoolwifi blokkeert vaak verkeer tussen apparaten, maar dit omzeilt dat.
@@ -37,6 +37,21 @@ Korte minigames (30-60 sec) achter elkaar, punten na elke game, podium aan het e
 **Waarom geen Bluetooth?** Op iPhones kan een website geen Bluetooth gebruiken (geen Web Bluetooth in Safari), op Android moet de PC zich als Bluetooth-apparaat voordoen (lastig in Unity) en moet elke telefoon apart koppelen. Dan zou je een echte app nodig hebben; via internet werkt het met alleen een QR-code.
 
 **Waarom maakt de server de QR-code (en niet ZXing in Unity)?** Dan hoeft Unity geen extra DLL te hebben; Unity downloadt gewoon een plaatje. Minder gedoe.
+
+## Minigames
+
+Per potje worden er **5 willekeurig** gekozen uit deze 8 (`GameManager.GamesPerRound`):
+
+| Game | Controller | Hoe |
+|---|---|---|
+| **Tap Race** | button | Tik zo snel je kan, eerste bij de finish wint |
+| **Quick Draw** | button | Wacht op NU!, dan tikken. Te vroeg = af. 3 rondes |
+| **Bumper Arena** | joystick + dash | Duw elkaar uit een krimpende arena |
+| **Hete Aardappel** | button | Tik om de bom door te gooien; geheime lont; ontploft hij bij jou = af |
+| **Kleur Chaos** | buttons4 | Woord "ROOD" in blauwe letters → druk BLAUW. Snelste goede +3/+2/+1, fout −1 |
+| **Memory Flash** | buttons4 | Onthoud de flitsende kleuren, tik ze na. Elke ronde 1 langer. Fout = af |
+| **Munten Jacht** | joystick + dash | Verzamel munten (goud = 5). Dash tegen iemand: hij verliest 2 munten |
+| **Ballon Blazen** | button | Tik = groter = meer punten, maar geheime grens = KNAL (0). 3 rondes, durf je? |
 
 ## Mappenstructuur
 
@@ -53,7 +68,7 @@ unity/MinigameMadness/   Unity 6 project (6000.2.3f1)
   Assets/Scripts/Net/            PartyServer, Msg, Config (server-URL)
   Assets/Scripts/Core/           GameManager, Minigame (basisklasse), Lobby, Screens, PlayerInfo, GameBootstrap
   Assets/Scripts/UI/             Hud (UI uit code), Popup, Juice (shake+geluid), Punchable, Art (vormpjes)
-  Assets/Scripts/Minigames/      TapRace, QuickDraw, BumperArena
+  Assets/Scripts/Minigames/      8 minigames (zie "Minigames" hieronder)
   Assets/Scripts/Test/           PartyInputLogger, AutoTest
   Assets/Editor/ProjectSetup.cs  menu "Minigame Madness" (scenes maken, Windows build)
 render.yaml              config om de server op Render te hosten
@@ -115,7 +130,7 @@ npm run test:online     # dezelfde test als npm test, maar tegen wss://minigame-
 cd server
 node test/fake-phones.js 3 3998        # start een server + 3 bots die random input geven
 ```
-Daarna Unity (of een build) starten met `-server ws://localhost:3998 -autostart -screenshots <map>`.
+Daarna Unity (of een build) starten met `-server ws://localhost:3998 -autostart -screenshots <map>` (en `-games 8` om alle minigames te spelen).
 Bouwen kan via menu **Minigame Madness → Build Windows** (of batchmode: `Unity.exe -batchmode -quit -projectPath unity/MinigameMadness -executeMethod ProjectSetup.BuildWindows`).
 `-autostart` start het spel bij 2+ spelers en sluit na het podium af; `-screenshots` maakt elke 1,5 sec een screenshot. Fouten staan in het `-logFile`.
 
@@ -137,6 +152,14 @@ Zelf opnieuw opzetten (bijv. eigen account):
 ⚠️ Gratis Render-servers slapen na 15 min zonder verkeer; de eerste verbinding kan ~30-60 sec duren. Unity blijft het automatisch opnieuw proberen. Tip: open https://minigame-madness.onrender.com even in je browser vóór de les.
 
 ⚠️ Achter de proxy van Render merkt de server pas **~10 sec later** dat een verbinding dicht is. Daarom sturen de controller (bij `pagehide`) en Unity (bij afsluiten) eerst zelf `{type:"leave"}`. Valt een telefoon echt weg (batterij leeg), dan duurt het dus ~10 sec voordat Unity het ziet.
+
+## Vertraging
+
+Een tik gaat: telefoon → server → Unity. Gemeten op 2026-12-01 met de server in **Oregon (VS)**: **~165 ms** per tik (2x de oceaan over).
+- **Grootste winst: server in Frankfurt.** `render.yaml` heeft nu `region: frankfurt`, maar Render kan de regio van een bestaande service niet veranderen: verwijder de oude service en maak hem opnieuw aan via *New → Blueprint* (zelfde naam = zelfde URL, anders `Config.OnlineServerUrl` aanpassen).
+- Telefoon toont rechtsboven zijn ping (groen < 80 ms, geel < 180, rood erboven); de lobby toont de ping van Unity.
+- In code al gedaan: knoppen reageren op `pointerdown`; joystick stuurt een verandering meteen (max 30x/sec) i.p.v. op een vaste 50 ms-timer; `PartyServer` verwerkt berichten vóór de game-scripts (`DefaultExecutionOrder(-100)`).
+- Nog lager: server op je eigen PC (zelfde wifi nodig) → ~5-20 ms. Nog niet ingebouwd.
 
 ## Nieuwe minigame maken
 
@@ -166,6 +189,7 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 | telefoon → Unity | `{type:"input", action:"move", x, y}` | joystick, -1..1, y omhoog = +, ~20x/sec, 0,0 bij loslaten |
 | telefoon → Unity | `{type:"input", action:"choice", value}` | buttons4, 0-3 |
 | telefoon → Unity | `{type:"input", action:"tilt", x, y}` | gyro, -1..1 |
+| telefoon/Unity → server → terug | `{type:"ping", x}` → `{type:"pong", x}` | vertraging meten (x = eigen tijdstempel in ms), wordt niet doorgestuurd |
 | Unity → telefoon | `{type:"layout", layout}` | `wait` / `button` / `joystick` / `buttons4` / `gyro` |
 | Unity → telefoon | `{type:"vibrate", ms}` | trillen (werkt niet op iPhone) |
 | Unity → telefoon | `{type:"feedback", text}` | popup-tekst op de telefoon |
@@ -183,19 +207,29 @@ Alles is JSON. Unity gebruikt één klasse `Msg` (velden: `type, id, name, code,
 **Klaar (en getest):**
 - Server + controller (alle 5 layouts, trillen, feedback, reconnect-knop, scherm-aan-houden)
 - Unity: `PartyServer`, lobby met QR, `GameManager`, tussenstand, podium met confetti
-- Minigames: Tap Race, Quick Draw, Bumper Arena
+- 8 minigames (zie tabel), alle 8 automatisch getest met 4 bots
+- Controller liggend, met ping-meter
 - Volledig potje automatisch getest met 3 en 4 bots (geen fouten)
 - Server online op Render; Unity gebruikt die standaard → telefoons hoeven niet op hetzelfde wifi
 
 **Nog te doen / ideeën:**
+- **Vertraging:** Render-server opnieuw aanmaken in regio **Frankfurt** (zie "Vertraging"); nu ~165 ms per tik, in Frankfurt naar verwachting ~20-30 ms
 - Echte art, models, geluid en muziek
 - Testen op echte telefoons (vooral iPhone: trillen werkt daar niet, gyro vraagt toestemming)
-- Volgende minigames: Don't Press, Balance Bridge (gyro), Memory Flash (buttons4), Odd One Out, Higher or Lower, Hot Potato Bomb, Draw It Fast
+- Volgende minigames: Balance Bridge (gyro, nog geen gyro-game!), Odd One Out, Higher or Lower, Draw It Fast
 - Als de server wegvalt tijdens een potje, moeten spelers opnieuw scannen (nieuwe kamercode)
 
 ## Changelog
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
+
+### 2026-12-01 — Liggende controller, minder vertraging, 5 nieuwe minigames
+- **Controller liggend** (landscape): alle layouts opnieuw ingedeeld (joystick links + DASH rechts zoals een gamepad, 4 knoppen 2x2). Android: volledig scherm + liggend vastzetten bij MEEDOEN. iPhone kan dat niet; daar verschijnt "Draai je telefoon" zolang hij rechtop staat. Gyro rekent nu om voor liggend (nog niet getest op een echte telefoon).
+- **Vertraging gemeten: ~165 ms per tik.** Oorzaak: Render-server staat in Oregon (VS). `render.yaml` → `region: frankfurt`; de service moet opnieuw aangemaakt worden (zie "Vertraging"). Verder: joystick stuurt direct i.p.v. op een 50 ms-timer, `PartyServer` verwerkt input vóór game-logica, en ping-meters op telefoon (rechtsboven) en in de lobby (nieuw bericht `ping`/`pong`).
+- **5 nieuwe minigames:** Hete Aardappel, Kleur Chaos, Memory Flash, Munten Jacht, Ballon Blazen (zie tabel "Minigames"). Waarom deze: ze gebruiken de bestaande layouts (button/buttons4/joystick), zijn in 30-60 sec klaar en hebben veel spanning (geheime lont, geheime ballongrens). Geen gyro-game omdat iPhone daar eerst toestemming voor vraagt en dat nog niet getest is.
+- **5 games per potje** (willekeurig uit 8), anders duurt een potje te lang. Testen met alle 8: `-games 8`.
+- Bug gevonden bij testen: Hete Aardappel crashte als de bom ontplofte terwijl hij nog in de lucht was; opgelost.
+- `fake-phones.js` bots drukken vaker op buttons4.
 
 ### 2026-12-01 — Online server (Render), geen zelfde wifi meer nodig
 - **Waarom:** spelers moeten mee kunnen doen zonder op hetzelfde wifi te zitten (4G, ander netwerk). Bluetooth is overwogen maar valt af: werkt niet in iPhone-browsers en vraagt koppelen per telefoon.

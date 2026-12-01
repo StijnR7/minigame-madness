@@ -59,6 +59,6 @@ function phone(code, name) {
       send({ type: "input", action: "move", x: +Math.cos(a).toFixed(2), y: +Math.sin(a).toFixed(2) });
       if (Math.random() < 0.1) send({ type: "input", action: "tap" });
     }
-    if (layout === "buttons4" && Math.random() < 0.05) send({ type: "input", action: "choice", value: Math.floor(Math.random() * 4) });
+    if (layout === "buttons4" && Math.random() < 0.15) send({ type: "input", action: "choice", value: Math.floor(Math.random() * 4) });
   }, 100);
 }

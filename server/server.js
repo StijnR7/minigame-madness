@@ -72,6 +72,13 @@ wss.on("connection", (ws) => {
     }
     if (!msg || typeof msg.type !== "string") return;
 
+    // --- Ping: meteen terugsturen (niet doorsturen), zodat telefoon/Unity hun vertraging kunnen meten ---
+    if (msg.type === "ping") {
+      msg.type = "pong";
+      send(ws, msg);
+      return;
+    }
+
     // --- Unity maakt een kamer ---
     if (msg.type === "host" && !ws.role) {
       const code = makeCode();

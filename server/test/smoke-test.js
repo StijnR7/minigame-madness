@@ -46,6 +46,10 @@ async function check(voorwaarde, tekst) {
   await check(() => phones[4].inbox[0]?.type === "error", "5e speler wordt geweigerd");
   await check(() => host.inbox.filter((m) => m.type === "join").length === 4, "host ziet 4 joins");
 
+  send(phones[1], { type: "ping", x: 123 });
+  await check(() => phones[1].inbox.some((m) => m.type === "pong" && m.x === 123), "ping krijgt meteen pong terug");
+  await check(() => !host.inbox.some((m) => m.type === "ping"), "...en ping gaat niet naar Unity");
+
   send(phones[1], { type: "input", action: "tap" });
   await check(() => host.inbox.some((m) => m.action === "tap" && m.id === 2), "input komt bij host aan met juiste id");
 

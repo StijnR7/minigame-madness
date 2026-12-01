@@ -9,14 +9,32 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
-    // Welke minigames er gespeeld worden (in willekeurige volgorde).
+    // Alle minigames. Per potje worden er GamesPerRound willekeurig uit gekozen.
     // Nieuwe minigame? Zet hem hier bij!
     public static readonly List<Type> Playlist = new List<Type>
     {
         typeof(TapRace),
         typeof(QuickDraw),
         typeof(BumperArena),
+        typeof(HotPotato),
+        typeof(ColorChaos),
+        typeof(MemoryFlash),
+        typeof(CoinRush),
+        typeof(BalloonPump),
     };
+
+    // Hoeveel minigames per potje (5 x ~45 sec = lekker kort potje).
+    // Testen: start met "-games 8" om alles te spelen.
+    public static int GamesPerRound
+    {
+        get
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "-games");
+            if (i >= 0 && i < args.Length - 1 && int.TryParse(args[i + 1], out int n)) return n;
+            return 5;
+        }
+    }
 
     public enum State { Lobby, Playing, Podium }
     public State CurrentState { get; private set; } = State.Lobby;
@@ -133,8 +151,8 @@ public class GameManager : MonoBehaviour
         lobby = null;
         foreach (var p in Players) p.score = 0;
 
-        // Willekeurige volgorde
-        var order = Playlist.OrderBy(_ => UnityEngine.Random.value).ToList();
+        // Willekeurige keuze en volgorde
+        var order = Playlist.OrderBy(_ => UnityEngine.Random.value).Take(GamesPerRound).ToList();
         for (int i = 0; i < order.Count; i++)
             yield return PlayMinigame(order[i], i + 1, order.Count);
 

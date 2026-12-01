@@ -1,0 +1,168 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+
+// MEMORY FLASH: onthoud de volgorde van de flitsende vlakken en tik hem na.
+// Elke ronde komt er één bij. Fout of te langzaam = af. Langst overleven wint.
+public class MemoryFlash : Minigame
+{
+    public override string Title => "MEMORY FLASH";
+    public override string Instructions => "Onthoud de volgorde van de kleuren\nen tik hem na op je telefoon!";
+    public override string Layout => "wait"; // eerst kijken; tijdens het natikken krijg je de knoppen
+    public override float Duration => 120f;  // veiligheidsgrens
+    protected override bool ShowTimer => false;
+
+    const int StartLength = 3;
+    // Zelfde 2x2 indeling als de knoppen op de telefoon: 0 linksboven, 1 rechtsboven, 2 linksonder, 3 rechtsonder
+    static readonly Vector2[] panelPos = { new Vector2(-1.6f, 2.0f), new Vector2(1.6f, 2.0f), new Vector2(-1.6f, -1.2f), new Vector2(1.6f, -1.2f) };
+    static readonly float[] pitch = { 1f, 1.25f, 1.5f, 2f }; // elke kleur een eigen toon
+
+    readonly List<int> sequence = new List<int>();
+    readonly SpriteRenderer[] panels = new SpriteRenderer[4];
+    readonly Dictionary<int, int> progress = new Dictionary<int, int>(); // hoeveel goed ingetikt deze ronde
+    readonly Dictionary<int, int> roundsSurvived = new Dictionary<int, int>();
+    readonly Dictionary<int, float> totalTime = new Dictionary<int, float>();
+    readonly Dictionary<int, Text> statusTexts = new Dictionary<int, Text>();
+    readonly HashSet<int> alive = new HashSet<int>();
+    readonly HashSet<int> done = new HashSet<int>();   // deze ronde klaar (goed of af)
+    readonly HashSet<int> failed = new HashSet<int>(); // deze ronde af
+    bool inputPhase;
+    float inputStart;
+    Text info;
+
+    protected override void Setup()
+    {
+        for (int i = 0; i < 4; i++)
+            panels[i] = Art.Spawn("Vlak" + i, Art.Square, Dim(i), panelPos[i], new Vector2(3f, 3f), transform);
+        info = Hud.Label(ui, "", 64, Hud.Top, new Vector2(0, -70));
+
+        for (int i = 0; i < Players.Count; i++)
+        {
+            var p = Players[i];
+            alive.Add(p.id);
+            roundsSurvived[p.id] = 0;
+            totalTime[p.id] = 0;
+            // Spelers links en rechts van het speelveld
+            float x = i % 2 == 0 ? -650 : 650;
+            float y = i < 2 ? 120 : -200;
+            Hud.Label(ui, p.name, 52, Hud.Center, new Vector2(x, y + 50), p.Color);
+            statusTexts[p.id] = Hud.Label(ui, "", 44, Hud.Center, new Vector2(x, y - 20));
+        }
+    }
+
+    static Color Bright(int i) => PlayerInfo.ColorFor(i + 1);
+    static Color Dim(int i) => Color.Lerp(Bright(i), Color.black, 0.75f);
+
+    protected override void StartGame() => StartCoroutine(Rounds());
+
+    IEnumerator Rounds()
+    {
+        for (int i = 0; i < StartLength - 1; i++) sequence.Add(Random.Range(0, 4));
+
+        while (true)
+        {
+            sequence.Add(Random.Range(0, 4));
+
+            // --- Laten zien ---
+            info.text = "KIJK GOED! (" + sequence.Count + ")";
+            Server.SetLayoutAll("wait");
+            foreach (var p in Players)
+            {
+                bool inGame = alive.Contains(p.id);
+                statusTexts[p.id].text = inGame ? "" : "AF";
+                statusTexts[p.id].color = inGame ? Color.white : new Color(1f, 0.3f, 0.3f);
+            }
+            yield return new WaitForSeconds(0.8f);
+            float speed = Mathf.Max(0.25f, 0.55f - sequence.Count * 0.02f); // steeds iets sneller
+            foreach (int c in sequence)
+            {
+                panels[c].color = Bright(c);
+                Punchable.Punch(panels[c].transform, 0.15f);
+                Juice.Play(Sound.Count, pitch[c], 0.4f);
+                yield return new WaitForSeconds(speed);
+                panels[c].color = Dim(c);
+                yield return new WaitForSeconds(0.12f);
+            }
+
+            // --- Natikken ---
+            info.text = "JOUW BEURT!";
+            Punchable.Punch(info.transform, 0.4f);
+            Juice.Play(Sound.Go, 1f, 0.4f);
+            progress.Clear();
+            done.Clear();
+            failed.Clear();
+            foreach (int id in alive)
+            {
+                progress[id] = 0;
+                Server.SetLayout(id, "buttons4");
+                Server.SendFeedback(id, "Tik de volgorde! (" + sequence.Count + ")");
+            }
+            inputStart = Time.time;
+            inputPhase = true;
+            float limit = 2f + sequence.Count * 0.9f;
+            while (Time.time < inputStart + limit && done.Count < alive.Count) yield return null;
+            inputPhase = false;
+
+            // Wie niet klaar is, is te laat
+            foreach (int id in alive.ToList())
+                if (!done.Contains(id)) Out(id, "TE LAAT");
+            alive.ExceptWith(failed);
+
+            int needed = Players.Count > 1 ? 1 : 0;
+            if (alive.Count <= needed || sequence.Count >= 15)
+            {
+                info.text = alive.Count == 1 ? Players.First(p => alive.Contains(p.id)).name + " WINT!" : "";
+                yield return new WaitForSeconds(1f);
+                EndGame();
+                yield break;
+            }
+            yield return new WaitForSeconds(1.2f);
+        }
+    }
+
+    protected override void OnInput(PlayerInfo p, Msg m)
+    {
+        if (!inputPhase || m.action != "choice" || !alive.Contains(p.id) || done.Contains(p.id)) return;
+
+        int step = progress[p.id];
+        if (m.value != sequence[step])
+        {
+            Out(p.id, "FOUT");
+            return;
+        }
+
+        progress[p.id] = step + 1;
+        Juice.Play(Sound.Tap, pitch[m.value], 0.25f);
+        statusTexts[p.id].text = new string('*', progress[p.id]);
+        if (progress[p.id] == sequence.Count)
+        {
+            done.Add(p.id);
+            roundsSurvived[p.id]++;
+            totalTime[p.id] += Time.time - inputStart;
+            statusTexts[p.id].text = "GOED!";
+            statusTexts[p.id].color = Hud.Yellow;
+            Punchable.Punch(statusTexts[p.id].transform, 0.4f);
+            Juice.Play(Sound.Good, 1f, 0.35f);
+            Server.SetLayout(p.id, "wait");
+            Server.Vibrate(p.id, 60);
+        }
+    }
+
+    void Out(int id, string reason)
+    {
+        done.Add(id);
+        failed.Add(id);
+        statusTexts[id].text = reason;
+        statusTexts[id].color = new Color(1f, 0.3f, 0.3f);
+        Juice.Play(Sound.Bad, 1f, 0.4f);
+        Juice.Shake(0.2f, 0.15f);
+        Server.SetLayout(id, "wait");
+        Server.Vibrate(id, 500);
+        Server.SendFeedback(id, reason == "FOUT" ? "Fout! Je bent af 😵" : "Te laat! Je bent af ⏰");
+    }
+
+    // Meer rondes overleefd = beter; bij gelijkspel was je sneller
+    protected override float ScoreFor(PlayerInfo p) => roundsSurvived[p.id] * 1000f - totalTime[p.id];
+}

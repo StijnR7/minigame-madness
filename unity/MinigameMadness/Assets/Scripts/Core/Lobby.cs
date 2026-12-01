@@ -8,7 +8,7 @@ public class Lobby : MonoBehaviour
 {
     RectTransform ui;
     RawImage qr;
-    Text codeText, urlText, statusText;
+    Text codeText, urlText, statusText, pingText;
     readonly Image[] slotBoxes = new Image[4];
     readonly Text[] slotNames = new Text[4];
     string shownCode = "";
@@ -38,6 +38,7 @@ public class Lobby : MonoBehaviour
         }
 
         statusText = Hud.Label(ui, "", 44, Hud.Bottom, new Vector2(0, 80));
+        pingText = Hud.Label(ui, "", 26, new Vector2(1, 0), new Vector2(-30, 30), new Color(1, 1, 1, 0.5f), TextAnchor.LowerRight);
     }
 
     void Update()
@@ -64,6 +65,9 @@ public class Lobby : MonoBehaviour
             slotNames[i].text = p != null ? p.name : "vrij";
             slotNames[i].color = p != null ? Color.black : new Color(1, 1, 1, 0.3f);
         }
+
+        // Vertraging naar de server (heen en terug). Telefoons tonen hun eigen ping rechtsboven.
+        pingText.text = server.PingMs > 0 ? $"server-ping: {Mathf.RoundToInt(server.PingMs)} ms" : "";
 
         if (!server.IsConnected) statusText.text = server.Status;
         else if (players.Count == 0) statusText.text = "Scan de QR-code met je telefoon om mee te doen!";

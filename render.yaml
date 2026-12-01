@@ -5,6 +5,9 @@ services:
     name: minigame-madness
     runtime: node
     plan: free
+    # Frankfurt = dichtbij Nederland -> veel minder vertraging dan de standaard (Oregon, VS).
+    # Let op: Render kan de regio van een bestaande service niet veranderen; daarvoor moet je hem opnieuw aanmaken.
+    region: frankfurt
     rootDir: server
     buildCommand: npm install
     startCommand: npm start

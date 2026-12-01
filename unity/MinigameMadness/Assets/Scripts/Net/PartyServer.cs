@@ -5,6 +5,9 @@ using UnityEngine;
 
 // Verbinding tussen Unity en de Node.js relay server.
 // Gebruik: PartyServer.Instance.OnInput += ... en PartyServer.Instance.SetLayout(...)
+// DefaultExecutionOrder(-100): berichten worden vóór alle game-scripts verwerkt,
+// zodat een tik nog in hetzelfde frame meetelt (scheelt tot 1 frame vertraging).
+[DefaultExecutionOrder(-100)]
 public class PartyServer : MonoBehaviour
 {
     public static PartyServer Instance { get; private set; }
@@ -24,6 +27,10 @@ public class PartyServer : MonoBehaviour
     public string RoomCode { get; private set; }
     public string Status { get; private set; } = "Verbinden...";
     public bool IsConnected => ws != null && ws.State == WebSocketState.Open;
+
+    /// <summary>Heen-en-terug tijd Unity &lt;-&gt; server in ms (0 = nog niet gemeten).</summary>
+    public float PingMs { get; private set; }
+    float nextPing;
 
     // http(s)-versie van de server-url, voor de QR-code en de controller-link
     public string HttpUrl => serverUrl.Replace("wss://", "https://").Replace("ws://", "http://").TrimEnd('/');
@@ -70,6 +77,12 @@ public class PartyServer : MonoBehaviour
 #if !UNITY_WEBGL || UNITY_EDITOR
         ws?.DispatchMessageQueue();
 #endif
+        // Elke 3 sec ping meten (wordt in de lobby getoond)
+        if (IsConnected && Time.unscaledTime > nextPing)
+        {
+            nextPing = Time.unscaledTime + 3f;
+            Send(new Msg { type = "ping", x = Time.realtimeSinceStartup * 1000f });
+        }
     }
 
     void Handle(string json)
@@ -94,6 +107,10 @@ public class PartyServer : MonoBehaviour
                 break;
             case "input":
                 OnInput?.Invoke(m.id, m);
+                break;
+            case "pong":
+                float ms = Time.realtimeSinceStartup * 1000f - m.x;
+                PingMs = PingMs == 0 ? ms : PingMs * 0.7f + ms * 0.3f; // rustig gemiddelde
                 break;
         }
     }
