@@ -116,6 +116,11 @@
   @keyframes draai { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
   @media (orientation: portrait) { body.meedoen #draai { display: flex; } }
 
+  /* Banner tijdens automatisch terugverbinden (het scherm eronder blijft staan) */
+  #herverbind { position: fixed; left: 50%; top: calc(var(--balk) + 10px); transform: translateX(-50%) var(--scheef); z-index: 25; display: none; background: var(--roze); color: var(--ink); border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); padding: 4px 18px; font-size: 18px; animation: knipper 1s ease-in-out infinite; }
+  #herverbind.zichtbaar { display: block; }
+  @keyframes knipper { 50% { opacity: .55; } }
+
   /* Feedback popup (bijv. "+150!"): comic-tekst met dikke rand, scheef */
   #feedback { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(0); font-size: clamp(28px, 11vh, 60px); text-align: center; pointer-events: none; z-index: 20; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 0 6px 0 var(--ink); white-space: pre-line; width: 90vw; }
   #feedback.toon { animation: pop 1.6s ease-out forwards; }
@@ -131,6 +136,7 @@
 <body>
 <div id="balk"><span id="balk-naam"></span><span id="ping"></span></div>
 <div id="feedback"></div>
+<div id="herverbind">OPNIEUW VERBINDEN...</div>
 <div id="draai">
   <div class="telefoon"></div>
   <h1>Draai je telefoon!</h1>
@@ -241,34 +247,75 @@ async function zetLiggend() {
 }
 
 // ---------- Verbinden ----------
-function verbind() {
+// ---------- Verbinden (en automatisch terugverbinden) ----------
+// Telefoons verliezen soms de verbinding: scherm op slot, andere app, wifi-wissel, of de server herstart.
+// Daarom: zodra je één keer meedoet, verbinden we vanzelf opnieuw. Met je 'token' geeft de server
+// je dezelfde plek (kleur, score) terug.
+let meedoen = false, pogingen = 0, herverbindTimer = null;
+const sessieKey = () => "mm-sessie-" + kamer;
+
+function leesSessie() {
+  try { return JSON.parse(sessionStorage.getItem(sessieKey()) || "{}"); } catch { return {}; }
+}
+
+function verbind(automatisch = false) {
   const naam = $("naam").value.trim();
   if (!kamer) kamer = $("code").value.trim().toUpperCase();
-  if (!naam) return ($("foutmelding").textContent = "Vul een naam in");
-  if (kamer.length !== 4) return ($("foutmelding").textContent = "Kamercode is 4 letters");
-  try { localStorage.setItem("mm-naam", naam); } catch {}
+  if (!automatisch) {
+    if (!naam) return ($("foutmelding").textContent = "Vul een naam in");
+    if (kamer.length !== 4) return ($("foutmelding").textContent = "Kamercode is 4 letters");
+    try { localStorage.setItem("mm-naam", naam); } catch {}
+    zetLiggend(); // moet direct na een tik, anders mag de browser het niet
+    $("naam").blur(); // toetsenbord weg
+    $("foutmelding").textContent = "Verbinden...";
+  }
+  if (ws && ws.readyState <= 1) return; // al aan het verbinden of verbonden
 
-  zetLiggend(); // moet direct na een tik, anders mag de browser het niet
-  $("naam").blur(); // toetsenbord weg
-  $("foutmelding").textContent = "Verbinden...";
-  ws = new WebSocket(location.origin.replace(/^http/, "ws"));
+  const sessie = leesSessie();
   // Vorige skin meesturen: na een refresh krijg je hem terug (als hij nog vrij is)
   let vorigeSkin = -1;
   try { vorigeSkin = Number(localStorage.getItem("mm-skin") ?? -1); } catch {}
-  ws.onopen = () => stuur({ type: "join", code: kamer, name: naam, skin: vorigeSkin });
-  ws.onmessage = (e) => verwerk(JSON.parse(e.data));
-  ws.onclose = () => {
-    if (mijnId) { $("fout-tekst").textContent = "Verbinding kwijt"; toonScherm("fout"); }
+  const socket = new WebSocket(location.origin.replace(/^http/, "ws"));
+  ws = socket;
+  socket.onopen = () => stuur({ type: "join", code: kamer, name: naam, skin: vorigeSkin, want: sessie.id || 0, token: sessie.token || "" });
+  socket.onmessage = (e) => verwerk(JSON.parse(e.data));
+  socket.onclose = () => {
+    if (ws !== socket) return; // oude verbinding
     mijnId = 0;
-    document.body.classList.remove("meedoen");
+    if (meedoen) planHerverbind();
+    else document.body.classList.remove("meedoen");
   };
   vraagWakeLock();
 }
+
+function planHerverbind() {
+  $("herverbind").classList.add("zichtbaar");
+  clearTimeout(herverbindTimer);
+  pogingen++;
+  if (pogingen > 60) { // ruim 2 minuten geprobeerd: dan toch de knop laten zien
+    $("herverbind").classList.remove("zichtbaar");
+    $("fout-tekst").textContent = "Verbinding kwijt";
+    toonScherm("fout");
+    return;
+  }
+  herverbindTimer = setTimeout(() => verbind(true), Math.min(500 * 2 ** (pogingen - 1), 3000));
+}
+
+// Terug in de browser (scherm weer aan, andere app dicht)? Meteen opnieuw verbinden.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  if (mijnId) vraagWakeLock();
+  if (meedoen && (!ws || ws.readyState > 1)) { clearTimeout(herverbindTimer); pogingen = 0; verbind(true); }
+});
 
 function verwerk(msg) {
   switch (msg.type) {
     case "welcome":
       mijnId = msg.id;
+      meedoen = true;
+      pogingen = 0;
+      $("herverbind").classList.remove("zichtbaar");
+      try { sessionStorage.setItem(sessieKey(), JSON.stringify({ id: msg.id, token: msg.token })); } catch {}
       document.documentElement.style.setProperty("--kleur", KLEUREN[mijnId]);
       $("balk-naam").textContent = msg.name;
       $("balk").classList.add("zichtbaar");
@@ -285,9 +332,12 @@ function verwerk(msg) {
       tekenSkins();
       break;
     case "error":
+      // Tijdens terugverbinden: kamer even weg (server/Unity herstart)? Gewoon blijven proberen.
+      if (meedoen && !/vol/i.test(msg.text)) break;
+      if (/vol/i.test(msg.text)) { meedoen = false; $("herverbind").classList.remove("zichtbaar"); }
       $("foutmelding").textContent = msg.text;
       $("fout-tekst").textContent = msg.text;
-      if (mijnId) toonScherm("fout");
+      if (document.body.classList.contains("meedoen")) toonScherm("fout");
       break;
     case "layout":
       zetLayout(msg.layout, msg.text);
@@ -374,7 +424,7 @@ function toonPing(ms) {
 
 $("join-knop").addEventListener("click", verbind);
 $("naam").addEventListener("keydown", (e) => e.key === "Enter" && verbind());
-$("opnieuw-knop").addEventListener("click", () => { toonScherm("join"); verbind(); });
+$("opnieuw-knop").addEventListener("click", () => { pogingen = 0; if (meedoen) verbind(true); else { toonScherm("join"); verbind(); } });
 
 // Pagina dicht/ververst: meteen afmelden. Anders ziet de server het (achter Render) pas ~10 sec later,
 // en krijg je na een refresh een andere plek/kleur.
@@ -384,7 +434,7 @@ window.addEventListener("pagehide", () => stuur({ type: "leave" }));
 async function vraagWakeLock() {
   try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch {}
 }
-document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && mijnId && vraagWakeLock());
+
 
 // ---------- Knoppen: helper voor "indrukken" ----------
 // pointerdown i.p.v. click: reageert meteen bij aanraken (click wacht tot je loslaat)

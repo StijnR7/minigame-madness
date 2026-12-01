@@ -39,6 +39,7 @@ public class PartyServer : MonoBehaviour
     public string QrUrl => HttpUrl + "/qr.png?room=" + RoomCode;
 
     WebSocket ws;
+    string lastRoomCode; // onthouden voor als we opnieuw moeten verbinden
     bool quitting;
 
     void Awake()
@@ -56,7 +57,9 @@ public class PartyServer : MonoBehaviour
         // Gratis Render-server slaapt na 15 min; wakker worden duurt soms ~1 minuut
         Status = "Verbinden met server... (kan tot 1 minuut duren)";
         ws = new WebSocket(serverUrl);
-        ws.OnOpen += () => Send(new Msg { type = "host" }); // vraag een kamer aan
+        // Vraag een kamer aan. Hadden we al een kamer (verbinding was even weg, of de server is herstart)?
+        // Dan vragen we dezelfde code terug, zodat de telefoons vanzelf weer in de goede kamer komen.
+        ws.OnOpen += () => Send(new Msg { type = "host", code = lastRoomCode ?? "" });
         ws.OnMessage += bytes => Handle(Encoding.UTF8.GetString(bytes));
         ws.OnError += err => Debug.LogWarning("[PartyServer] Fout: " + err);
         ws.OnClose += code =>
@@ -96,6 +99,7 @@ public class PartyServer : MonoBehaviour
         {
             case "room":
                 RoomCode = m.code;
+                lastRoomCode = m.code;
                 Status = "Kamer " + m.code;
                 Debug.Log("[PartyServer] Kamer: " + m.code + "  " + ControllerUrl);
                 OnRoomCreated?.Invoke(m.code);

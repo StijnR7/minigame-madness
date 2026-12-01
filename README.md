@@ -294,6 +294,15 @@ Nog zonder echte art: speelvelden (racebaan, platforms, parkour-blokken, munten,
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
 
+### 2026-12-01 — Controllers verbinden vanzelf opnieuw + karts botsen niet meer
+- **Waarom:** controllers vielen soms ineens weg. Oorzaken: telefoon op slot/andere app (browser sluit de verbinding) en het herstarten van de Render-server (gebeurt bij **elke push** naar GitHub, dan zijn alle kamers weg).
+- **Telefoon** (`controller.html`): na een keer meedoen verbindt hij vanzelf opnieuw (steeds iets langer wachten, max 3 sec; ook meteen als je terugkomt in de browser). Er verschijnt een banner "OPNIEUW VERBINDEN..." i.p.v. een scherm met knop; pas na ~2 minuten de knop.
+- **Server:** bij `welcome` krijg je een `token` (bewaard per kamer in `sessionStorage`). Met dat token (of je vorige plek `want`) krijg je bij terugkomen **dezelfde plek** terug (kleur, score), ook als de server de oude verbinding nog niet dicht had gezien. Unity mag bij `host` zijn oude `code` terugvragen.
+- **Unity** (`PartyServer`): vraagt na herverbinden dezelfde kamercode terug, dus na een server-herstart komen telefoons vanzelf weer in de goede kamer.
+- Getest: server tijdens het spelen gestopt en opnieuw gestart: Unity kreeg dezelfde kamer, de telefoon kwam zonder knop terug als speler #1. Smoke-test checkt token en kamercode.
+- **Kart Race:** karts rijden door elkaar heen (geen botsingen tussen spelers).
+- Tip: push liever niet naar `main` terwijl er gespeeld wordt (Render herstart dan); het spel herstelt zich nu wel binnen een paar seconden.
+
 ### 2026-12-01 — Release v0.1: speelbare .exe op GitHub
 - **Waarom:** de game spelen zonder Unity te installeren.
 - GitHub Release `v0.1` met `MinigameMadness-Windows.zip` (de Windows-build + `LEES MIJ.txt`). Niet in de repo zelf, want builds zijn groot en horen niet in git.

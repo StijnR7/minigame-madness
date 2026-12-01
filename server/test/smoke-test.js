@@ -90,6 +90,23 @@ async function check(voorwaarde, tekst) {
   send(nieuw2, { type: "join", code, name: "Nieuw2", skin: 7 }); // 7 is van speler 2: mag niet
   await check(() => nieuw2.inbox[0]?.type === "welcome" && nieuw2.inbox[0].skin !== 7, "join met bezette skin krijgt een andere");
 
+  // Terugkomen met token: zelfde plek, ook als de oude verbinding nog "open" staat
+  const tok = phones[2].inbox.find((m) => m.type === "welcome").token;
+  await check(() => typeof tok === "string" && tok.length > 10, "welcome bevat een token");
+  const terug = await client();
+  send(terug, { type: "join", code, name: "P2", token: tok });
+  await check(() => terug.inbox.find((m) => m.type === "welcome")?.id === 3, "met token krijg je je eigen plek terug");
+  await check(() => !host.inbox.some((m) => m.type === "leave" && m.id === 3), "...zonder dat Unity een 'leave' krijgt");
+
+  // Unity vraagt na herverbinden zijn oude kamercode terug (code die vrij is)
+  const host2 = await client();
+  send(host2, { type: "host", code: "ZZZZ" });
+  await check(() => host2.inbox[0]?.code === "ZZZZ", "host kan een vrije kamercode terugvragen");
+  const host3 = await client();
+  send(host3, { type: "host", code: "ZZZZ" });
+  await check(() => host3.inbox[0]?.code && host3.inbox[0].code !== "ZZZZ", "bezette code: je krijgt een nieuwe");
+  host2.close(); host3.close();
+
   send(host, { type: "leave" }); // zoals Unity doet bij afsluiten
   host.close();
   await check(() => phones[1].inbox.some((m) => m.type === "error"), "spelers krijgen error als host wegvalt");

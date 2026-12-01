@@ -9,6 +9,7 @@ const http = require("http");
 const express = require("express");
 const QRCode = require("qrcode");
 const { WebSocketServer } = require("ws");
+const { randomUUID } = require("crypto");
 
 const PORT = process.env.PORT || 3000; // Render geeft zelf een PORT mee
 const MAX_PLAYERS = 4;
@@ -103,7 +104,10 @@ wss.on("connection", (ws) => {
 
     // --- Unity maakt een kamer ---
     if (msg.type === "host" && !ws.role) {
-      const code = makeCode();
+      // Unity mag zijn oude kamercode terugvragen (na een herstart van de server of een netwerk-hikje),
+      // dan kunnen de telefoons gewoon opnieuw verbinden met dezelfde code.
+      const wanted = String(msg.code || "").toUpperCase();
+      const code = /^[A-Z]{4}$/.test(wanted) && !rooms.has(wanted) ? wanted : makeCode();
       ws.role = "host";
       ws.code = code;
       rooms.set(code, { host: ws, players: new Map() });
@@ -117,7 +121,22 @@ wss.on("connection", (ws) => {
       const code = String(msg.code || "").toUpperCase();
       const room = rooms.get(code);
       if (!room) return send(ws, { type: "error", text: "Kamer niet gevonden" });
-      const id = freeId(room);
+      // Terugkomen na een verbroken verbinding: met je 'token' krijg je je eigen plek terug
+      // (ook als de server de oude verbinding nog niet als dicht heeft gezien). Anders je vorige
+      // plek ('want') als die vrij is, en anders de eerste vrije plek.
+      const token = typeof msg.token === "string" && msg.token.length <= 40 && msg.token ? msg.token : randomUUID();
+      let id = 0;
+      for (const [pid, p] of room.players) {
+        if (p.token === token) {
+          id = pid;
+          p.ws.gone = true; // oude verbinding: geen 'leave' meer sturen
+          p.ws.close();
+          room.players.delete(pid);
+        }
+      }
+      const want = Number(msg.want);
+      if (!id && want >= 1 && want <= MAX_PLAYERS && !room.players.has(want)) id = want;
+      if (!id) id = freeId(room);
       if (!id) return send(ws, { type: "error", text: "Kamer is vol (max 4)" });
 
       const name = String(msg.name || "").trim().slice(0, 12) || `Speler ${id}`;
@@ -125,9 +144,9 @@ wss.on("connection", (ws) => {
       ws.code = code;
       ws.playerId = id;
       const skin = pickSkin(room, msg.skin);
-      room.players.set(id, { ws, name, skin });
+      room.players.set(id, { ws, name, skin, token });
 
-      send(ws, { type: "welcome", id, name, skin });
+      send(ws, { type: "welcome", id, name, skin, token });
       send(room.host, { type: "join", id, name, skin });
       sendSkins(room);
       console.log(`${name} (#${id}) joint ${code} als skin ${skin}`);
@@ -201,6 +220,8 @@ function disconnect(ws) {
     rooms.delete(ws.code);
     console.log(`Kamer ${ws.code} opgeruimd`);
   } else if (ws.role === "player") {
+    const me = room.players.get(ws.playerId);
+    if (!me || me.ws !== ws) return; // plek is al overgenomen door een nieuwe verbinding van dezelfde speler
     room.players.delete(ws.playerId);
     send(room.host, { type: "leave", id: ws.playerId });
     sendSkins(room); // zijn skin is weer vrij

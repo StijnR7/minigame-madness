@@ -49,6 +49,7 @@ public class KartRace : Minigame
     }
 
     readonly Dictionary<int, Kart> karts = new Dictionary<int, Kart>();
+    readonly List<Collider2D> kartColliders = new List<Collider2D>();
     readonly List<Vector2> points = new List<Vector2>(); // middenlijn, gelijke stapjes
     Vector2[] pads, slimes;
     int finishIndex, finished;
@@ -93,7 +94,9 @@ public class KartRace : Minigame
             rb.sharedMaterial = material;
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
-            body.gameObject.AddComponent<BoxCollider2D>().size = new Vector2(0.86f, 0.48f);
+            var box = body.gameObject.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(0.86f, 0.48f);
+            kartColliders.Add(box);
 
             int idx = Nearest(pos);
             var k = new Kart { player = p, rb = rb, lastIndex = idx, visual = body.Find("Beeld"), animal = animal };
@@ -103,6 +106,10 @@ public class KartRace : Minigame
             karts[p.id] = k;
             UpdateLapText(k);
         }
+        // Karts rijden door elkaar heen (geen botsingen tussen spelers), wel tegen sterren en randen
+        foreach (var a in kartColliders)
+            foreach (var b in kartColliders)
+                if (a != b) Physics2D.IgnoreCollision(a, b);
     }
 
     // ---------- Baan ----------
