@@ -48,6 +48,7 @@ Per potje: **3 Actie + 1 Party + 1 Brein**, willekeurig gekozen en geschud (`Gam
 | **Parkour Run** | Actie | button (SPRING) | Je rent vanzelf; spring (2x) over blokken, muren en gaten. Sneller naarmate de tijd loopt. Verste afstand wint |
 | **Blob Voetbal** | Actie (team) | joystick + SCHIET | 1v1 (2 spelers) of 2v2 (4). Dash + bal raken = hard schot. Eerste met 3 goals, anders na 60 sec wie voorstaat, gelijk = golden goal |
 | **Tank Battle** | Actie (team) | joystick2 (SCHILD + SCHIET) | 1v1, 1v1v1 (3 spelers) of 2v2. Kogels stuiteren 2x, schild kaatst terug, 3 hartjes, power-ups (dubbel, turbo, hart). Laatste team over wint |
+| **Kleur Vloer** | Actie | joystick + SPRINT | Veld van 10x5 kleurvlakken (elke kleur eigen icoon). Er verschijnt een kleur: ga erop staan voor de tijd op is, de rest valt weg. Elke ronde minder tijd en meer kleuren. Geen botsingen. Laatste die staat wint |
 | **Blob Brawl** | Actie | joystick2 (SPRING + SLA) | Vechten op platforms. Meer schade % = verder wegvliegen. Van het scherm = leven kwijt, 3 levens |
 | **Tap Race** | Party | button | Tik zo snel je kan, eerste bij de finish wint |
 | **Quick Draw** | Party | button | Wacht op NU!, dan tikken. Te vroeg = af. 3 rondes |
@@ -293,6 +294,12 @@ Nog zonder echte art: speelvelden (racebaan, platforms, parkour-blokken, munten,
 ## Changelog
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
+
+### 2026-12-03 — Nieuwe minigame: Kleur Vloer
+- **Waarom:** idee + ontwerp (Kleur Vloer.dc.html): free-for-all "ga snel op de goede kleur staan".
+- `KleurVloer.cs`: 10x5 vlakken in 4-6 kleuren, elke kleur met een eigen icoon (`icoon_*.svg`, ook herkenbaar zonder kleur te zien). Banner "GA NAAR ROOD!" met kleur-vlakje en tijdbalk. Tijd per ronde = 3,2 s x 0,82 per ronde (min 0,6 s), vanaf ronde 3 meer kleuren, vanaf ronde 7 staat de kleur maar op een paar vlakken. Vlak voor het einde trillen de verkeerde vlakken; daarna vallen ze weg en wie niet goed staat valt mee.
+- Geen botsingen tussen spelers (geen physics). SPRINT = even sneller (cooldown 2 s).
+- Punten: laatste overlevende de meeste; wie als eerste viel de minste (in dezelfde ronde gevallen = gelijke plek).
 
 ### 2026-12-01 — Controllers verbinden vanzelf opnieuw + karts botsen niet meer
 - **Waarom:** controllers vielen soms ineens weg. Oorzaken: telefoon op slot/andere app (browser sluit de verbinding) en het herstarten van de Render-server (gebeurt bij **elke push** naar GitHub, dan zijn alle kamers weg).

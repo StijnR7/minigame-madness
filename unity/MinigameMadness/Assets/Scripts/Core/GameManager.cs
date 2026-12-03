@@ -28,6 +28,7 @@ public class GameManager : MonoBehaviour
         (typeof(MemoryFlash), Category.Brein),
         (typeof(BlobVoetbal), Category.Actie),
         (typeof(TankBattle), Category.Actie),
+        (typeof(KleurVloer), Category.Actie),
     };
 
     // Hoeveel van elke soort per potje: 3 actie + 1 party + 1 brein = 5 games (~5 minuten).
