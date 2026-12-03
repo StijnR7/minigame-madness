@@ -49,6 +49,7 @@ Per potje: **3 Actie + 1 Party + 1 Brein**, willekeurig gekozen en geschud (`Gam
 | **Blob Voetbal** | Actie (team) | joystick + SCHIET | 1v1 (2 spelers) of 2v2 (4). Dash + bal raken = hard schot. Eerste met 3 goals, anders na 60 sec wie voorstaat, gelijk = golden goal |
 | **Tank Battle** | Actie (team) | joystick2 (SCHILD + SCHIET) | 1v1, 1v1v1 (3 spelers) of 2v2. Kogels stuiteren 2x, schild kaatst terug, 3 hartjes, power-ups (dubbel, turbo, hart). Laatste team over wint |
 | **Kleur Vloer** | Actie | joystick + SPRINT | Veld van 10x5 kleurvlakken (elke kleur eigen icoon). Er verschijnt een kleur: ga erop staan voor de tijd op is, de rest valt weg. Elke ronde minder tijd en meer kleuren. Geen botsingen. Laatste die staat wint |
+| **Monster Truck** | Actie | joystick + TOETER | Ram anderen met je voorkant: onderdelen vliegen eraf. Alles eraf = wiel; wiel geraakt = KAPOT (+3 voor de ander), na 3 sec terug aan een parachute. Gereedschapskist, inhaal-bonus |
 | **Blob Brawl** | Actie | joystick2 (SPRING + SLA) | Vechten op platforms. Meer schade % = verder wegvliegen. Van het scherm = leven kwijt, 3 levens |
 | **Tap Race** | Party | button | Tik zo snel je kan, eerste bij de finish wint |
 | **Quick Draw** | Party | button | Wacht op NU!, dan tikken. Te vroeg = af. 3 rondes |
@@ -294,6 +295,13 @@ Nog zonder echte art: speelvelden (racebaan, platforms, parkour-blokken, munten,
 ## Changelog
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
+
+### 2026-12-03 — Nieuwe minigame: Monster Truck Demolition
+- **Waarom:** idee + ontwerp (Monster Truck.dc.html) met 62 nieuwe SVG's (trucks in 5 kapot-stadia per kleur, wiel, wrak, losse onderdelen, parachute, modderarena, banden, hellingen, autowrakken, gereedschapskist, effecten, inhaal-icoon).
+- `MonsterTruck.cs`: beweging en botsingen zelf geschreven (geen physics), zodat precies te bepalen is wie raakt: je moet met je **voorkant** (richting) en genoeg snelheid op de ander af rijden. Bij gelijktijdige klap telt de snelste.
+- Volgorde onderdelen: spiegels > deur > wiel > dak > motorkap; daarna ben je een wiel (kleiner, +30% snelheid). Wiel geraakt = explosie, dier vliegt weg met sterretjes, na 3 sec terug aan een parachute met 3-2-1.
+- Punten: +1 per onderdeel, +2 als je als wiel raakt, +3 voor een wiel kapot maken. Tegen frustratie: 2 sec onkwetsbaar (knipperen), gereedschapskist elke 15 sec (1 onderdeel terug), inhaal-bonus (+12% snelheid voor de laatste, met icoontje).
+- Extra: TOETER = turbo met vlam (toonhoogte per dier), BAM!/KRAK!/BOEM!/BOING!, vonken + modderspatten, rook bij een kapotte motor, bandensporen, onderdelen blijven liggen, slow-motion bij een harde klap, commentator-balk, onderdelen-meter per speler.
 
 ### 2026-12-03 — Nieuwe minigame: Kleur Vloer
 - **Waarom:** idee + ontwerp (Kleur Vloer.dc.html): free-for-all "ga snel op de goede kleur staan".
