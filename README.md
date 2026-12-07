@@ -50,6 +50,7 @@ Per potje: **3 Actie + 1 Party + 1 Brein**, willekeurig gekozen en geschud (`Gam
 | **Tank Battle** | Actie (team) | joystick2 (SCHILD + SCHIET) | 1v1, 1v1v1 (3 spelers) of 2v2. Kogels stuiteren 2x, schild kaatst terug, 3 hartjes, power-ups (dubbel, turbo, hart). Laatste team over wint |
 | **Kleur Vloer** | Actie | joystick + SPRINT | Veld van 10x5 kleurvlakken (elke kleur eigen icoon). Er verschijnt een kleur: ga erop staan voor de tijd op is, de rest valt weg. Elke ronde minder tijd en meer kleuren. Geen botsingen. Laatste die staat wint |
 | **Monster Truck** | Actie | joystick + TOETER | Ram anderen met je voorkant: onderdelen vliegen eraf. Alles eraf = wiel; wiel geraakt = KAPOT (+3 voor de ander), na 3 sec terug aan een parachute. Gereedschapskist, inhaal-bonus |
+| **Alien Invasie** | Actie | joystick (vizier) + SCHIET | Aliens komen omhoog achter heuvels, hooi en hek. Eerste die raakt krijgt hem: alien +1, bonus +3, mens -2 |
 | **Blob Brawl** | Actie | joystick2 (SPRING + SLA) | Vechten op platforms. Meer schade % = verder wegvliegen. Van het scherm = leven kwijt, 3 levens |
 | **Tap Race** | Party | button | Tik zo snel je kan, eerste bij de finish wint |
 | **Quick Draw** | Party | button | Wacht op NU!, dan tikken. Te vroeg = af. 3 rondes |
@@ -295,6 +296,13 @@ Nog zonder echte art: speelvelden (racebaan, platforms, parkour-blokken, munten,
 ## Changelog
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
+
+### 2026-12-07 — Nieuwe minigame: Alien Invasie
+- **Waarom:** idee + ontwerp (Alien Invasie.dc.html) met 26 nieuwe SVG's (aliens roze/cyaan/paars/bonus + geraakt, mensen boer/oma + geraakt, vizieren en laserpistolen per kleur, 3 lagen, maan, UFO, splat).
+- `AlienInvasie.cs`: joystick beweegt je vizier (in jouw kleur, met naamlabel), SCHIET = laserstraal vanaf je pistool onderin naar je vizier (0,3 s tussen schoten).
+- Drie rijen achter drie lagen (heuvels, hooi, hek): de laag ligt vóór de aliens van zijn rij, dus ze komen echt "erachter vandaan". Voorste rij gaat voor bij een schot.
+- Eerste die raakt krijgt hem (daarna "TE LAAT!"), mis = "MIS". Alien +1, bonus-alien +3 (komt korter omhoog), mens -2 (met AU! en schudden).
+- Steeds sneller: aliens komen vaker en blijven korter staan naarmate de tijd loopt (zelfde formules als het ontwerp).
 
 ### 2026-12-07 — Monster Truck: ver terugstuiteren na een botsing
 - **Waarom:** na een klap bleven de trucks tegen elkaar plakken met hun snelheid erin, dus je ramde steeds dezelfde (niet leuk, en je kwam er niet uit).
