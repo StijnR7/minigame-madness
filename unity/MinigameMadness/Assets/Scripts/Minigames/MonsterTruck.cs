@@ -24,6 +24,10 @@ public class MonsterTruck : Minigame
     const float TurnTruck = 240f, TurnWheel = 360f; // graden per seconde
     const float TruckRadius = 0.55f, WheelRadius = 0.38f;
     const float HitSpeed = 2f, HitFacing = 0.55f;    // minimum snelheid en "recht vooruit" om als klap te tellen
+    // Na een botsing: allebei ver terugstuiteren en even geen gas, zodat je niet steeds dezelfde blijft rammen
+    const float KnockAttacker = 6f, KnockVictim = 8.5f, KnockBump = 5f; // beginsnelheid van de terugstoot
+    const float KnockDecay = 9f;                                         // hoe snel de terugstoot uitloopt
+    const float StunAttacker = 0.35f, StunVictim = 0.5f;                 // zo lang even geen gas na een klap
     const float InvulnTime = 2f, RespawnTime = 3f, BoxEvery = 15f, CatchUpBonus = 1.12f;
     const int Parts = 5;
     static readonly string[] PartArt = { "spiegel", "deur", "wiel", "dak", "motorkap" };
@@ -48,6 +52,8 @@ public class MonsterTruck : Minigame
         public Mode mode = Mode.Truck;
         public int parts, score;          // parts = hoeveel onderdelen eraf (0..5)
         public Vector2 pos, vel, input;
+        public Vector2 kick;      // terugstoot na een botsing (loopt vanzelf uit)
+        public float stunUntil;   // tot dan geen gas (momentum weg)
         public float angle, invulnUntil, turboUntil, nextTurbo, respawnAt, nextTrack, nextSmoke;
         public Transform root, body;
         public SpriteRenderer bodySr, wheelSr, animal, flame;
@@ -167,8 +173,10 @@ public class MonsterTruck : Minigame
             if (Time.time < t.turboUntil) speed *= TurboFactor;
             if (t.score == lowest && trucks.Any(x => x.score > lowest)) speed *= CatchUpBonus; // inhaal-bonus
             if (t.mode == Mode.Truck && t.parts >= 3) speed *= 0.9f; // zonder wiel rij je wat slechter
+            if (Time.time < t.stunUntil) speed = 0; // net gebotst: even geen gas
             t.vel = Vector2.MoveTowards(t.vel, forward * speed, 14f * dt);
-            t.pos += t.vel * dt;
+            t.pos += (t.vel + t.kick) * dt;
+            t.kick = Vector2.MoveTowards(t.kick, Vector2.zero, KnockDecay * dt);
 
             KeepInArena(t);
             Bandensporen(t);
@@ -197,10 +205,11 @@ public class MonsterTruck : Minigame
     void KeepInArena(Truck t)
     {
         float r = t.Radius;
-        if (t.pos.x < ArenaMin.x + r) { t.pos.x = ArenaMin.x + r; t.vel.x = Mathf.Abs(t.vel.x) * 0.6f; Boing(t); }
-        if (t.pos.x > ArenaMax.x - r) { t.pos.x = ArenaMax.x - r; t.vel.x = -Mathf.Abs(t.vel.x) * 0.6f; Boing(t); }
-        if (t.pos.y < ArenaMin.y + r) { t.pos.y = ArenaMin.y + r; t.vel.y = Mathf.Abs(t.vel.y) * 0.6f; Boing(t); }
-        if (t.pos.y > ArenaMax.y - r) { t.pos.y = ArenaMax.y - r; t.vel.y = -Mathf.Abs(t.vel.y) * 0.6f; Boing(t); }
+        // Tegen de banden: terugkaatsen (ook de terugstoot, zodat je niet tegen de rand blijft plakken)
+        if (t.pos.x < ArenaMin.x + r) { t.pos.x = ArenaMin.x + r; t.vel.x = Mathf.Abs(t.vel.x) * 0.6f; t.kick.x = Mathf.Abs(t.kick.x); Boing(t); }
+        if (t.pos.x > ArenaMax.x - r) { t.pos.x = ArenaMax.x - r; t.vel.x = -Mathf.Abs(t.vel.x) * 0.6f; t.kick.x = -Mathf.Abs(t.kick.x); Boing(t); }
+        if (t.pos.y < ArenaMin.y + r) { t.pos.y = ArenaMin.y + r; t.vel.y = Mathf.Abs(t.vel.y) * 0.6f; t.kick.y = Mathf.Abs(t.kick.y); Boing(t); }
+        if (t.pos.y > ArenaMax.y - r) { t.pos.y = ArenaMax.y - r; t.vel.y = -Mathf.Abs(t.vel.y) * 0.6f; t.kick.y = -Mathf.Abs(t.kick.y); Boing(t); }
         foreach (var o in Obstacles)
         {
             Vector2 d = t.pos - o.pos;
@@ -210,6 +219,8 @@ public class MonsterTruck : Minigame
                 t.pos = o.pos + d.normalized * min;
                 float into = Vector2.Dot(t.vel, -d.normalized);
                 if (into > 0) t.vel += d.normalized * into * 1.5f;
+                float kickInto = Vector2.Dot(t.kick, -d.normalized);
+                if (kickInto > 0) t.kick += d.normalized * kickInto * 2f;
                 if (into > 3f) Boing(t);
             }
         }
@@ -255,10 +266,16 @@ public class MonsterTruck : Minigame
         if (aHits && bHits) { if (a.vel.magnitude >= b.vel.magnitude) bHits = false; else aHits = false; }
 
         float relSpeed = (a.vel - b.vel).magnitude;
-        // Terugkaatsen
-        Vector2 va = a.vel, vb = b.vel;
-        a.vel = vb * 0.6f - n * 2.5f;
-        b.vel = va * 0.6f + n * 2.5f;
+        // Momentum weg en ver uit elkaar stuiteren. Wie geraakt wordt vliegt verder weg en heeft langer geen gas,
+        // zodat hij kan wegkomen; de rammer stuitert ook terug en moet opnieuw aanloop nemen.
+        a.vel = Vector2.zero;
+        b.vel = Vector2.zero;
+        float knockA = bHits ? KnockVictim : aHits ? KnockAttacker : KnockBump;
+        float knockB = aHits ? KnockVictim : bHits ? KnockAttacker : KnockBump;
+        a.kick = -n * knockA;
+        b.kick = n * knockB;
+        a.stunUntil = Time.time + (bHits ? StunVictim : StunAttacker);
+        b.stunUntil = Time.time + (aHits ? StunVictim : StunAttacker);
 
         if (aHits) Hit(a, b, relSpeed, (a.pos + b.pos) / 2);
         else if (bHits) Hit(b, a, relSpeed, (a.pos + b.pos) / 2);
@@ -350,6 +367,7 @@ public class MonsterTruck : Minigame
         t.mode = Mode.Dead;
         t.respawnAt = Time.time + RespawnTime;
         t.vel = Vector2.zero;
+        t.kick = Vector2.zero;
         Effect("explosie", t.pos, 2.4f);
         var wrak = Art.SpawnArt("truck_" + Art.ColorName(t.player.id) + "_wrak", t.pos, 1.6f, transform, 2, Hud.Disabled);
         wrak.transform.rotation = Quaternion.Euler(0, 0, t.angle);
@@ -412,6 +430,7 @@ public class MonsterTruck : Minigame
         t.mode = Mode.Truck;
         t.parts = 0;
         t.vel = Vector2.zero;
+        t.kick = Vector2.zero;
         t.invulnUntil = Time.time + InvulnTime;
         t.root.gameObject.SetActive(true);
         t.root.position = t.pos;

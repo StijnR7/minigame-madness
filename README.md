@@ -296,6 +296,12 @@ Nog zonder echte art: speelvelden (racebaan, platforms, parkour-blokken, munten,
 
 Nieuwste bovenaan. **Bij elke wijziging hier een regel toevoegen: wat + waarom** (zie `CLAUDE.md`).
 
+### 2026-12-07 — Monster Truck: ver terugstuiteren na een botsing
+- **Waarom:** na een klap bleven de trucks tegen elkaar plakken met hun snelheid erin, dus je ramde steeds dezelfde (niet leuk, en je kwam er niet uit).
+- Na een botsing gaat de snelheid naar 0 en krijgen allebei een **terugstoot** (`kick`) die langzaam uitloopt: geraakte 8,5, rammer 6, gewoon tegen elkaar aan 5 (`KnockVictim/KnockAttacker/KnockBump`, `KnockDecay`).
+- Daarna even **geen gas** (`StunVictim` 0,5 s, `StunAttacker` 0,35 s): de geraakte kan wegkomen, de rammer moet opnieuw aanloop nemen.
+- De terugstoot kaatst ook tegen banden en autowrakken, zodat je niet tegen de rand blijft hangen.
+
 ### 2026-12-03 — Nieuwe minigame: Monster Truck Demolition
 - **Waarom:** idee + ontwerp (Monster Truck.dc.html) met 62 nieuwe SVG's (trucks in 5 kapot-stadia per kleur, wiel, wrak, losse onderdelen, parachute, modderarena, banden, hellingen, autowrakken, gereedschapskist, effecten, inhaal-icoon).
 - `MonsterTruck.cs`: beweging en botsingen zelf geschreven (geen physics), zodat precies te bepalen is wie raakt: je moet met je **voorkant** (richting) en genoeg snelheid op de ander af rijden. Bij gelijktijdige klap telt de snelste.
